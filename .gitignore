@@ -1,0 +1,24 @@
+# Bytecode / Build / Env / Secrets
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+node_modules/
+dist/
+build/
+*.egg-info/
+
+# Local databases & runtime artifacts
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# OS & Editor
+.DS_Store
+.vscode/
+.idea/
