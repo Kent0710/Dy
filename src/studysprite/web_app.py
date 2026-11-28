@@ -224,8 +224,17 @@ def create_app(settings_override: Settings | None = None) -> Starlette:
         storage = StudyStorage(settings.db_path)
         payload = await request.json()
         message = str(payload.get("message", "")).strip()
+        raw_history = payload.get("history") or []
         if not message:
             return JSONResponse({"error": "Message cannot be empty."}, status_code=400)
+
+        history_lines: list[str] = []
+        if isinstance(raw_history, list):
+            for turn in raw_history[-8:]:
+                if isinstance(turn, dict) and turn.get("text"):
+                    role_label = "User" if turn.get("role") == "user" else "StudySprite"
+                    history_lines.append(f"{role_label}: {str(turn['text'])[:800]}")
+        history_block = "\n".join(history_lines)
 
         matches = storage.search_notes(message, limit=5)
         courses = storage.get_courses()
@@ -270,11 +279,18 @@ def create_app(settings_override: Settings | None = None) -> Starlette:
                     }
                 )
             try:
+                convo_section = (
+                    f"Recent Conversation:\n{history_block}\n\n" if history_block else ""
+                )
                 reply = gemini.generate_text(
-                    prompt=f"Canvas Context:\n{context_text}\n\nUser Question:\n{message}",
+                    prompt=(
+                        f"Canvas Context:\n{context_text}\n\n"
+                        f"{convo_section}"
+                        f"User Question:\n{message}"
+                    ),
                     system_instruction=(
-                        "You are StudySprite, a concise, calm academic assistant. "
-                        "Use clean Markdown structure. Never use emojis."
+                        "You are StudySprite, a calm, thoughtful personal academic agent. "
+                        "Write in clear, concise prose and clean Markdown. Never use emojis."
                     ),
                 )
             except Exception as exc:

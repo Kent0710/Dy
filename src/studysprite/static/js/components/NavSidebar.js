@@ -1,13 +1,22 @@
-/* Reusable responsive navigation sidebar / mobile top bar */
+/* Reusable responsive navigation sidebar (Chat-first, zero icons/badges/circles) */
 
 const NAV_ITEMS = [
-  { id: "overview", label: "Overview" },
+  { id: "chat", label: "Chat" },
   { id: "assignments", label: "Assignments" },
-  { id: "assistant", label: "Assistant" },
   { id: "system", label: "System" },
 ];
 
-export function NavSidebar({ activeRoute, syncing, syncNote, onNavigate, onSync }) {
+export function NavSidebar({
+  activeRoute,
+  workspaces,
+  activeWorkspaceSlug,
+  syncing,
+  syncNote,
+  onNewChat,
+  onNavigate,
+  onOpenWorkspace,
+  onSync,
+}) {
   const aside = document.createElement("aside");
   aside.className = "ss-sidebar";
 
@@ -21,6 +30,13 @@ export function NavSidebar({ activeRoute, syncing, syncNote, onNavigate, onSync 
   `;
   top.appendChild(brand);
 
+  const newChatBtn = document.createElement("button");
+  newChatBtn.type = "button";
+  newChatBtn.className = "ss-btn ss-new-chat-btn";
+  newChatBtn.textContent = "New Chat";
+  newChatBtn.addEventListener("click", onNewChat);
+  top.appendChild(newChatBtn);
+
   const nav = document.createElement("nav");
   nav.className = "ss-nav";
   nav.setAttribute("aria-label", "Primary");
@@ -30,13 +46,37 @@ export function NavSidebar({ activeRoute, syncing, syncNote, onNavigate, onSync 
     btn.type = "button";
     btn.className = "ss-nav-item";
     btn.textContent = item.label;
-    if (activeRoute === item.id || (activeRoute === "workspace" && item.id === "assignments")) {
+    if (activeRoute === item.id) {
       btn.setAttribute("aria-current", "page");
     }
     btn.addEventListener("click", () => onNavigate(item.id));
     nav.appendChild(btn);
   }
   top.appendChild(nav);
+
+  if (workspaces && workspaces.length > 0) {
+    const wsBlock = document.createElement("div");
+    wsBlock.className = "ss-sidebar-section";
+
+    const wsLabel = document.createElement("div");
+    wsLabel.className = "ss-sidebar-label";
+    wsLabel.textContent = "Workspaces";
+    wsBlock.appendChild(wsLabel);
+
+    for (const item of workspaces.slice(0, 6)) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ss-nav-item ss-nav-item-sub";
+      btn.textContent = item.assignment.name;
+      if (activeRoute === "workspace" && activeWorkspaceSlug === item.assignment_slug) {
+        btn.setAttribute("aria-current", "page");
+      }
+      btn.addEventListener("click", () => onOpenWorkspace(item));
+      wsBlock.appendChild(btn);
+    }
+    top.appendChild(wsBlock);
+  }
+
   aside.appendChild(top);
 
   const footer = document.createElement("div");

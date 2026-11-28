@@ -1,4 +1,4 @@
-/* StudySprite Client Router & State Store */
+/* StudySprite Chat-First Client Router & State Store */
 
 import { api } from "./api.js";
 import { AgentChat } from "./components/AgentChat.js";
@@ -9,7 +9,7 @@ import { SystemStatus } from "./components/SystemStatus.js";
 import { WorkspaceViewer } from "./components/WorkspaceViewer.js";
 
 const state = {
-  route: "overview",
+  route: "chat",
   status: null,
   courses: [],
   items: [],
@@ -35,6 +35,13 @@ function navigate(route) {
   if (route !== "workspace") {
     state.activeWorkspace = null;
   }
+  render();
+}
+
+function handleNewChat() {
+  state.messages = [];
+  state.route = "chat";
+  state.activeWorkspace = null;
   render();
 }
 
@@ -94,11 +101,12 @@ async function handleScaffold(item) {
 }
 
 async function handleChatSend(text) {
+  const priorHistory = state.messages.slice(-8);
   state.messages = [...state.messages, { role: "user", text }];
   state.chatSending = true;
   render();
   try {
-    const res = await api.chat(text);
+    const res = await api.chat(text, priorHistory);
     state.messages = [...state.messages, { role: "assistant", text: res.reply }];
   } catch (err) {
     state.messages = [...state.messages, { role: "assistant", text: `Error: ${err.message}` }];
@@ -108,67 +116,11 @@ async function handleChatSend(text) {
   }
 }
 
-function renderOverview(main) {
-  main.appendChild(
-    SectionHeader({
-      title: "Overview",
-      subtitle: "Prioritized Canvas coursework and local workspaces on your Sprite.",
-      actionLabel: state.syncing ? "Syncing..." : "Sync Canvas",
-      actionDisabled: state.syncing,
-      onAction: handleSync,
-    })
-  );
-
-  const metricsSection = document.createElement("section");
-  metricsSection.className = "ss-section section-enter";
-  metricsSection.style.setProperty("--stagger", "1");
-
-  const counts = state.status?.counts || { courses: 0, assignments_pending: 0, assignments_total: 0 };
-  const scaffoldedCount = state.items.filter((i) => i.has_workspace).length;
-
-  metricsSection.innerHTML = `
-    <div class="ss-metrics">
-      <div>
-        <div class="ss-metric-value">${counts.courses}</div>
-        <div class="ss-metric-label">Active Courses</div>
-      </div>
-      <div>
-        <div class="ss-metric-value">${counts.assignments_pending}</div>
-        <div class="ss-metric-label">Pending Assignments</div>
-      </div>
-      <div>
-        <div class="ss-metric-value">${scaffoldedCount}</div>
-        <div class="ss-metric-label">Scaffolded Workspaces</div>
-      </div>
-    </div>
-  `;
-  main.appendChild(metricsSection);
-
-  const listSection = document.createElement("section");
-  listSection.className = "ss-section section-enter";
-  listSection.style.setProperty("--stagger", "2");
-
-  const label = document.createElement("h2");
-  label.className = "ss-section-label";
-  label.textContent = "Priority Queue";
-  listSection.appendChild(label);
-
-  listSection.appendChild(
-    AssignmentList({
-      items: state.items.slice(0, 6),
-      busyId: state.busyAssignmentId,
-      onOpen: handleOpenWorkspace,
-      onScaffold: handleScaffold,
-    })
-  );
-  main.appendChild(listSection);
-}
-
 function renderAssignments(main) {
   main.appendChild(
     SectionHeader({
       title: "Assignments",
-      subtitle: "All unsubmitted assignments ranked by due date, weight, and course score.",
+      subtitle: "Pending Canvas assignments ranked by due date, weight, and course score.",
       actionLabel: state.syncing ? "Syncing..." : "Sync Canvas",
       actionDisabled: state.syncing,
       onAction: handleSync,
@@ -213,22 +165,6 @@ function renderWorkspace(main) {
   );
 }
 
-function renderAssistant(main) {
-  main.appendChild(
-    SectionHeader({
-      title: "Assistant",
-      subtitle: "Ask questions across your synced Canvas courses and local FTS5 notes.",
-    })
-  );
-  main.appendChild(
-    AgentChat({
-      messages: state.messages,
-      sending: state.chatSending,
-      onSend: handleChatSend,
-    })
-  );
-}
-
 function renderSystem(main) {
   main.appendChild(
     SectionHeader({
@@ -241,24 +177,41 @@ function renderSystem(main) {
 
 function render() {
   root.innerHTML = "";
+  const scaffolded = state.items.filter((i) => i.has_workspace);
+
   root.appendChild(
     NavSidebar({
       activeRoute: state.route,
+      workspaces: scaffolded,
+      activeWorkspaceSlug: state.activeWorkspace?.assignment_slug || null,
       syncing: state.syncing,
       syncNote: state.syncNote,
+      onNewChat: handleNewChat,
       onNavigate: navigate,
+      onOpenWorkspace: handleOpenWorkspace,
       onSync: handleSync,
     })
   );
 
   const main = document.createElement("main");
-  main.className = "ss-main page-enter";
-
-  if (state.route === "overview") renderOverview(main);
-  else if (state.route === "assignments") renderAssignments(main);
-  else if (state.route === "workspace") renderWorkspace(main);
-  else if (state.route === "assistant") renderAssistant(main);
-  else if (state.route === "system") renderSystem(main);
+  if (state.route === "chat") {
+    main.className = "ss-main-chat";
+    main.appendChild(
+      AgentChat({
+        messages: state.messages,
+        sending: state.chatSending,
+        status: state.status,
+        onSend: handleChatSend,
+        onSync: handleSync,
+        syncing: state.syncing,
+      })
+    );
+  } else {
+    main.className = "ss-main page-enter";
+    if (state.route === "assignments") renderAssignments(main);
+    else if (state.route === "workspace") renderWorkspace(main);
+    else if (state.route === "system") renderSystem(main);
+  }
 
   root.appendChild(main);
 }

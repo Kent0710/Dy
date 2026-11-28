@@ -31,9 +31,9 @@ export const api = {
         body: JSON.stringify({ notes_md: notesMd }),
       }
     ),
-  chat: (message) =>
+  chat: (message, history = []) =>
     request("/api/chat", {
       method: "POST",
-      body: JSON.stringify({ message }),
+      body: JSON.stringify({ message, history }),
     }),
 };
