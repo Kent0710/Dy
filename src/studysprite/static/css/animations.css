@@ -150,19 +150,19 @@
 
 @keyframes ss-mascot-spin {
   0% {
-    transform: translateY(0) scale(1) rotate(0deg);
+    transform: perspective(420px) translateY(0) rotateY(0deg) scale(1);
   }
-  20% {
-    transform: translateY(4px) scaleX(1.1) scaleY(0.88) rotate(-8deg);
+  18% {
+    transform: perspective(420px) translateY(4px) rotateY(0deg) scaleX(1.1) scaleY(0.88);
   }
-  55% {
-    transform: translateY(-18px) scale(1.04) rotate(190deg);
+  52% {
+    transform: perspective(420px) translateY(-16px) rotateY(180deg) scale(1.05);
   }
-  82% {
-    transform: translateY(2px) scaleX(1.06) scaleY(0.92) rotate(365deg);
+  84% {
+    transform: perspective(420px) translateY(2px) rotateY(360deg) scaleX(1.06) scaleY(0.92);
   }
   100% {
-    transform: translateY(0) scale(1) rotate(360deg);
+    transform: perspective(420px) translateY(0) rotateY(360deg) scale(1);
   }
 }
 
