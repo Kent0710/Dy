@@ -170,8 +170,10 @@ class CanvasClient:
                 continue
             submission = item.get("submission") or {}
             workflow_state = str(submission.get("workflow_state") or "")
+            # NOTE: Do NOT check `has_submitted_submissions` — in Canvas LMS that is a
+            # course-wide flag (whether *any* student submitted), not the current user's status.
             has_submitted = bool(
-                item.get("has_submitted_submissions")
+                submission.get("submitted_at")
                 or workflow_state in {"submitted", "graded", "pending_review"}
             )
             pts = item.get("points_possible")
