@@ -67,10 +67,101 @@
   animation: ss-message-enter 220ms var(--ease-out-expo) both;
 }
 
+/* Living StudySprite Mascot Animations */
+@keyframes ss-mascot-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scaleX(1) scaleY(1);
+  }
+  50% {
+    transform: translateY(-4px) scaleX(0.985) scaleY(1.02);
+  }
+}
+
+@keyframes ss-mascot-shadow-pulse {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.11;
+  }
+  50% {
+    transform: scaleX(0.9);
+    opacity: 0.07;
+  }
+}
+
+@keyframes ss-mascot-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes ss-mascot-boop {
+  0% {
+    transform: scaleX(1) scaleY(1);
+  }
+  30% {
+    transform: scaleX(1.1) scaleY(0.88) translateY(4px);
+  }
+  65% {
+    transform: scaleX(0.95) scaleY(1.06) translateY(-6px);
+  }
+  100% {
+    transform: scaleX(1) scaleY(1) translateY(0);
+  }
+}
+
+.ss-mascot-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  color: var(--ink-primary);
+}
+
+.ss-mascot-body {
+  transform-origin: 100px 150px;
+  animation: ss-mascot-breathe 3.4s ease-in-out infinite;
+  transition: transform 200ms var(--ease-out-expo);
+}
+
+.ss-mascot-shadow {
+  transform-origin: 100px 166px;
+  animation: ss-mascot-shadow-pulse 3.4s ease-in-out infinite;
+}
+
+.ss-mascot-eye-left {
+  transform-origin: 80px 100px;
+  animation: ss-mascot-blink 4.6s ease-in-out infinite;
+}
+
+.ss-mascot-eye-right {
+  transform-origin: 120px 100px;
+  animation: ss-mascot-blink 4.6s ease-in-out infinite;
+}
+
+.ss-mascot-wrap:hover .ss-mascot-body {
+  transform: scaleX(1.04) scaleY(0.96);
+}
+
+.ss-mascot-boop .ss-mascot-body {
+  animation: ss-mascot-boop 480ms var(--ease-out-expo);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .page-enter,
   .section-enter,
-  .message-enter {
+  .message-enter,
+  .ss-mascot-body,
+  .ss-mascot-shadow,
+  .ss-mascot-eye-left,
+  .ss-mascot-eye-right {
     animation: none;
     opacity: 1;
     transform: none;

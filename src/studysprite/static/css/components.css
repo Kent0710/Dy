@@ -218,6 +218,10 @@ body {
   padding: var(--space-6) 0;
 }
 
+.ss-welcome-mascot {
+  margin-bottom: var(--space-3);
+}
+
 .ss-welcome-title {
   margin: 0 0 var(--space-8);
   font-size: clamp(1.5rem, 3vw, 2rem);

@@ -1,9 +1,10 @@
-/* Pure Chat-First view composing ChatMessage and ChatComposer */
+/* Pure Chat-First view composing ChatMessage, ChatComposer, and StudySpriteMascot */
 
 const V = new URL(import.meta.url).search;
-const [{ ChatComposer }, { ChatMessage }] = await Promise.all([
+const [{ ChatComposer }, { ChatMessage }, { StudySpriteMascot }] = await Promise.all([
   import(`./ChatComposer.js${V}`),
   import(`./ChatMessage.js${V}`),
+  import(`./StudySpriteMascot.js${V}`),
 ]);
 
 const STARTER_PROMPTS = [
@@ -44,15 +45,21 @@ export function AgentChat({ messages, sending, streamingText, status, onSend }) 
     const empty = document.createElement("div");
     empty.className = "ss-chat-welcome page-enter";
 
+    const mascotWrap = document.createElement("div");
+    mascotWrap.className = "ss-welcome-mascot section-enter";
+    mascotWrap.style.setProperty("--stagger", "0");
+    mascotWrap.appendChild(StudySpriteMascot({ state: "idle", size: 96 }));
+    empty.appendChild(mascotWrap);
+
     const heading = document.createElement("h1");
     heading.className = "ss-welcome-title section-enter";
-    heading.style.setProperty("--stagger", "0");
+    heading.style.setProperty("--stagger", "1");
     heading.textContent = `${getGreeting()}. What are we working on?`;
     empty.appendChild(heading);
 
     const grid = document.createElement("div");
     grid.className = "ss-prompt-grid section-enter";
-    grid.style.setProperty("--stagger", "1");
+    grid.style.setProperty("--stagger", "2");
 
     for (const prompt of STARTER_PROMPTS) {
       const card = document.createElement("button");
