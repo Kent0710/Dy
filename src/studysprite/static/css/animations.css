@@ -100,66 +100,139 @@
   animation: ss-message-enter 220ms var(--ease-out-expo) both;
 }
 
-/* Living StudySprite Mascot Animations */
+/* Living StudySprite Mascot Animations — Energetic Variety */
 @keyframes ss-mascot-breathe {
   0%,
   100% {
     transform: translateY(0) scaleX(1) scaleY(1) rotate(0deg);
   }
-  25% {
-    transform: translateY(-3px) scaleX(0.99) scaleY(1.015) rotate(-1.2deg);
+  30% {
+    transform: translateY(-4px) scaleX(0.985) scaleY(1.02) rotate(-1.5deg);
   }
-  50% {
-    transform: translateY(-5px) scaleX(0.98) scaleY(1.025) rotate(0deg);
-  }
-  75% {
-    transform: translateY(-2px) scaleX(1.01) scaleY(0.99) rotate(1.2deg);
+  65% {
+    transform: translateY(-2px) scaleX(1.015) scaleY(0.985) rotate(1.5deg);
   }
 }
 
 @keyframes ss-mascot-glance {
   0%,
-  68%,
+  55%,
   100% {
     transform: translate(0, 0);
   }
-  74%,
+  62%,
+  72% {
+    transform: translate(-5px, -1.5px);
+  }
+  78%,
+  88% {
+    transform: translate(5px, -1px);
+  }
+}
+
+@keyframes ss-mascot-jump {
+  0% {
+    transform: translateY(0) scaleX(1) scaleY(1);
+  }
+  18% {
+    transform: translateY(4px) scaleX(1.12) scaleY(0.84);
+  }
+  48% {
+    transform: translateY(-24px) scaleX(0.92) scaleY(1.1) rotate(-4deg);
+  }
+  72% {
+    transform: translateY(3px) scaleX(1.08) scaleY(0.9) rotate(2deg);
+  }
+  100% {
+    transform: translateY(0) scaleX(1) scaleY(1) rotate(0deg);
+  }
+}
+
+@keyframes ss-mascot-spin {
+  0% {
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+  20% {
+    transform: translateY(4px) scaleX(1.1) scaleY(0.88) rotate(-8deg);
+  }
+  55% {
+    transform: translateY(-18px) scale(1.04) rotate(190deg);
+  }
   82% {
-    transform: translate(-3.5px, -1px);
+    transform: translateY(2px) scaleX(1.06) scaleY(0.92) rotate(365deg);
   }
-  88%,
-  95% {
-    transform: translate(3.5px, -0.5px);
+  100% {
+    transform: translateY(0) scale(1) rotate(360deg);
   }
 }
 
-@keyframes ss-mascot-thinking-bounce {
+@keyframes ss-mascot-happy-bounce {
   0%,
   100% {
-    transform: translateY(0) scaleX(1.03) scaleY(0.97) rotate(-3deg);
+    transform: translateY(0) scaleX(1) scaleY(1);
+  }
+  25% {
+    transform: translateY(-10px) scaleX(0.95) scaleY(1.06) rotate(-4deg);
   }
   50% {
-    transform: translateY(-8px) scaleX(0.96) scaleY(1.05) rotate(3deg);
+    transform: translateY(2px) scaleX(1.08) scaleY(0.92);
+  }
+  75% {
+    transform: translateY(-8px) scaleX(0.96) scaleY(1.05) rotate(4deg);
   }
 }
 
-@keyframes ss-mascot-thinking-glance {
+@keyframes ss-mascot-peek {
   0%,
   100% {
-    transform: translate(-4px, -2px);
+    transform: translateX(0) rotate(0deg);
+  }
+  30% {
+    transform: translateX(-8px) rotate(-9deg) scale(1.03);
+  }
+  70% {
+    transform: translateX(8px) rotate(9deg) scale(1.03);
+  }
+}
+
+@keyframes ss-mascot-thinking-energetic {
+  0% {
+    transform: translateY(0) scaleX(1.04) scaleY(0.95) rotate(-5deg);
+  }
+  25% {
+    transform: translateY(-12px) scaleX(0.94) scaleY(1.08) rotate(5deg);
   }
   50% {
-    transform: translate(4px, -2px);
+    transform: translateY(2px) scaleX(1.08) scaleY(0.91) rotate(-3deg);
+  }
+  75% {
+    transform: translateY(-9px) scaleX(0.96) scaleY(1.06) rotate(7deg);
+  }
+  100% {
+    transform: translateY(0) scaleX(1.04) scaleY(0.95) rotate(-5deg);
+  }
+}
+
+@keyframes ss-mascot-thinking-face {
+  0%,
+  100% {
+    transform: translate(-6px, -3px);
+  }
+  50% {
+    transform: translate(6px, -4px);
   }
 }
 
 @keyframes ss-mascot-talking {
   0%,
   100% {
-    transform: translateY(0) scaleX(1) scaleY(1);
+    transform: translateY(0) scaleX(1) scaleY(1) rotate(0deg);
   }
-  50% {
-    transform: translateY(-3px) scaleX(1.03) scaleY(0.97);
+  35% {
+    transform: translateY(-6px) scaleX(0.96) scaleY(1.05) rotate(-2deg);
+  }
+  70% {
+    transform: translateY(1px) scaleX(1.05) scaleY(0.95) rotate(2deg);
   }
 }
 
@@ -167,37 +240,35 @@
   0%,
   100% {
     transform: scaleX(1);
-    opacity: 0.11;
+    opacity: 0.24;
   }
   50% {
-    transform: scaleX(0.88);
-    opacity: 0.06;
+    transform: scaleX(0.86);
+    opacity: 0.14;
   }
 }
 
 @keyframes ss-mascot-blink {
   0%,
-  91%,
+  88%,
   100% {
     transform: scaleY(1);
   }
-  95% {
+  94% {
     transform: scaleY(0.08);
   }
 }
 
-@keyframes ss-mascot-boop {
-  0% {
-    transform: scaleX(1) scaleY(1);
-  }
-  30% {
-    transform: scaleX(1.1) scaleY(0.88) translateY(4px);
-  }
-  65% {
-    transform: scaleX(0.95) scaleY(1.06) translateY(-6px);
-  }
+@keyframes ss-mascot-wink {
+  0%,
+  20%,
+  80%,
   100% {
-    transform: scaleX(1) scaleY(1) translateY(0);
+    transform: scaleY(1);
+  }
+  40%,
+  65% {
+    transform: scaleY(0.1);
   }
 }
 
@@ -212,48 +283,95 @@
 }
 
 .ss-mascot-body {
-  transform-origin: 100px 150px;
-  animation: ss-mascot-breathe 4.2s ease-in-out infinite;
-  transition: transform 200ms var(--ease-out-expo);
+  transform-origin: 110px 152px;
+  animation: ss-mascot-breathe 2.6s ease-in-out infinite;
+  transition: transform 180ms var(--ease-out-expo);
 }
 
 .ss-mascot-face {
-  animation: ss-mascot-glance 6.5s ease-in-out infinite;
+  animation: ss-mascot-glance 4.5s ease-in-out infinite;
 }
 
-.ss-mascot-wrap[data-state="thinking"] .ss-mascot-body {
-  animation: ss-mascot-thinking-bounce 0.85s ease-in-out infinite;
-}
-
-.ss-mascot-wrap[data-state="thinking"] .ss-mascot-face {
-  animation: ss-mascot-thinking-glance 0.85s ease-in-out infinite;
-}
-
-.ss-mascot-wrap[data-state="talking"] .ss-mascot-body {
-  animation: ss-mascot-talking 0.55s ease-in-out infinite;
+.ss-mascot-happy-eyes,
+.ss-mascot-mouth-open {
+  opacity: 0;
+  transition: opacity 120ms ease;
 }
 
 .ss-mascot-shadow {
-  transform-origin: 100px 166px;
-  animation: ss-mascot-shadow-pulse 4.2s ease-in-out infinite;
+  transform-origin: 110px 166px;
+  animation: ss-mascot-shadow-pulse 2.6s ease-in-out infinite;
 }
 
 .ss-mascot-eye-left {
-  transform-origin: 80px 100px;
-  animation: ss-mascot-blink 4.6s ease-in-out infinite;
+  transform-origin: 86px 105px;
+  animation: ss-mascot-blink 3.8s ease-in-out infinite;
 }
 
 .ss-mascot-eye-right {
-  transform-origin: 120px 100px;
-  animation: ss-mascot-blink 4.6s ease-in-out infinite;
+  transform-origin: 134px 105px;
+  animation: ss-mascot-blink 3.8s ease-in-out infinite;
+}
+
+/* Choreographed Idle Moves */
+.ss-mascot-wrap[data-move="jump"] .ss-mascot-body {
+  animation: ss-mascot-jump 0.88s var(--ease-out-expo);
+}
+
+.ss-mascot-wrap[data-move="spin"] .ss-mascot-body {
+  transform-origin: 110px 105px;
+  animation: ss-mascot-spin 0.82s var(--ease-out-expo);
+}
+
+.ss-mascot-wrap[data-move="happy"] .ss-mascot-body {
+  animation: ss-mascot-happy-bounce 0.9s ease-in-out;
+}
+
+.ss-mascot-wrap[data-move="happy"] .ss-mascot-eye,
+.ss-mascot-wrap[data-move="happy"] .ss-mascot-mouth {
+  opacity: 0;
+}
+
+.ss-mascot-wrap[data-move="happy"] .ss-mascot-happy-eyes,
+.ss-mascot-wrap[data-move="happy"] .ss-mascot-mouth-open {
+  opacity: 1;
+}
+
+.ss-mascot-wrap[data-move="peek"] .ss-mascot-body {
+  animation: ss-mascot-peek 0.9s ease-in-out;
+}
+
+.ss-mascot-wrap[data-move="wink"] .ss-mascot-eye-right {
+  animation: ss-mascot-wink 0.8s ease-in-out;
+}
+
+.ss-mascot-wrap[data-move="wink"] .ss-mascot-body {
+  animation: ss-mascot-peek 0.8s ease-in-out;
+}
+
+/* Thinking & Talking States */
+.ss-mascot-wrap[data-state="thinking"] .ss-mascot-body {
+  animation: ss-mascot-thinking-energetic 1.05s ease-in-out infinite;
+}
+
+.ss-mascot-wrap[data-state="thinking"] .ss-mascot-face {
+  animation: ss-mascot-thinking-face 0.7s ease-in-out infinite;
+}
+
+.ss-mascot-wrap[data-state="talking"] .ss-mascot-body {
+  animation: ss-mascot-talking 0.48s ease-in-out infinite;
+}
+
+.ss-mascot-wrap[data-state="talking"] .ss-mascot-mouth {
+  opacity: 0;
+}
+
+.ss-mascot-wrap[data-state="talking"] .ss-mascot-mouth-open {
+  opacity: 1;
 }
 
 .ss-mascot-wrap:hover .ss-mascot-body {
-  transform: scaleX(1.05) scaleY(0.95);
-}
-
-.ss-mascot-boop .ss-mascot-body {
-  animation: ss-mascot-boop 480ms var(--ease-out-expo);
+  transform: scaleX(1.07) scaleY(0.93);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -266,12 +384,8 @@
   .ss-mascot-eye-left,
   .ss-mascot-eye-right,
   .ss-thinking-dots span {
-    animation: none;
+    animation: none !important;
     opacity: 1;
     transform: none;
-  }
-
-  * {
-    transition-duration: 0.01ms !important;
   }
 }
