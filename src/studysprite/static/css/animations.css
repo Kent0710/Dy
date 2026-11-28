@@ -370,38 +370,8 @@
   opacity: 1;
 }
 
-.ss-bf-wing-left {
-  transform-origin: 100px 96px;
-  animation: ss-bf-flap-l 1.1s ease-in-out infinite;
-}
-
-.ss-bf-wing-right {
-  transform-origin: 100px 96px;
-  animation: ss-bf-flap-r 1.1s ease-in-out infinite;
-}
-
-@keyframes ss-bf-flap-l {
-  0%,
-  100% {
-    transform: scaleX(1);
-  }
-  50% {
-    transform: scaleX(0.65);
-  }
-}
-
-@keyframes ss-bf-flap-r {
-  0%,
-  100% {
-    transform: scaleX(1);
-  }
-  50% {
-    transform: scaleX(0.65);
-  }
-}
-
 .ss-mascot-wrap:hover .ss-mascot-body {
-  transform: scale(1.06);
+  transform: scaleX(1.07) scaleY(0.93);
 }
 
 @media (prefers-reduced-motion: reduce) {

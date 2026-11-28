@@ -9,7 +9,8 @@ points to `api.sprites.dev`.
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from typing import Any
 
 import httpx
 
@@ -163,3 +164,74 @@ class GeminiClient:
 
         if last_exc is not None:
             raise last_exc
+
+    def generate_with_tools(
+        self,
+        prompt: str,
+        tool_declarations: list[dict[str, Any]],
+        tool_executor: Callable[[str, dict[str, Any]], dict[str, Any]],
+        system_instruction: str | None = None,
+        model: str | None = None,
+        max_steps: int = 5,
+    ) -> tuple[str, list[str]]:
+        """Run a multi-turn Gemini function-calling loop and return (final_text, tools_used)."""
+        target_model = model or self.settings.gemini_model
+        contents: list[dict[str, Any]] = [{"role": "user", "parts": [{"text": prompt}]}]
+        tools_used: list[str] = []
+
+        for _ in range(max_steps):
+            payload: dict[str, Any] = {
+                "contents": contents,
+                "tools": [{"functionDeclarations": tool_declarations}],
+            }
+            if system_instruction:
+                payload["systemInstruction"] = {"parts": [{"text": system_instruction}]}
+
+            try:
+                resp = self._client.post(f"/models/{target_model}:generateContent", json=payload)
+                if resp.status_code in _FALLBACK_STATUSES and target_model != FALLBACK_GEMINI_MODEL:
+                    target_model = FALLBACK_GEMINI_MODEL
+                    resp = self._client.post(
+                        f"/models/{target_model}:generateContent", json=payload
+                    )
+            except httpx.TimeoutException:
+                if target_model == FALLBACK_GEMINI_MODEL:
+                    raise
+                target_model = FALLBACK_GEMINI_MODEL
+                resp = self._client.post(f"/models/{target_model}:generateContent", json=payload)
+
+            resp.raise_for_status()
+            body = resp.json()
+            candidates = body.get("candidates") or []
+            if not candidates:
+                return "", tools_used
+
+            model_content = candidates[0].get("content") or {}
+            parts = model_content.get("parts") or []
+            function_calls = [p["functionCall"] for p in parts if "functionCall" in p]
+
+            if not function_calls:
+                text = "".join(str(p.get("text", "")) for p in parts if p.get("text")).strip()
+                return text, tools_used
+
+            contents.append({"role": "model", "parts": parts})
+            response_parts: list[dict[str, Any]] = []
+            for fc in function_calls:
+                fn_name = str(fc.get("name") or "")
+                fn_args = fc.get("args") or {}
+                tools_used.append(fn_name)
+                try:
+                    result = tool_executor(fn_name, fn_args)
+                except Exception as exc:  # pragma: no cover - defensive tool error wrapper
+                    result = {"error": str(exc)}
+                response_parts.append(
+                    {
+                        "functionResponse": {
+                            "name": fn_name,
+                            "response": result,
+                        }
+                    }
+                )
+            contents.append({"role": "user", "parts": response_parts})
+
+        return "Completed tool actions, but reached maximum tool steps.", tools_used

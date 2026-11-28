@@ -49,6 +49,22 @@ CREATE VIRTUAL TABLE IF NOT EXISTS course_fts USING fts5(
     title,
     body
 );
+
+CREATE TABLE IF NOT EXISTS chats (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS chat_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    chat_id TEXT NOT NULL,
+    role TEXT NOT NULL,
+    text TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY(chat_id) REFERENCES chats(id) ON DELETE CASCADE
+);
 """
 
 
@@ -241,3 +257,46 @@ class StudyStorage:
             return [dict(row) for row in rows]
         except sqlite3.OperationalError:
             return []
+
+    def ensure_chat(self, chat_id: str, title: str) -> None:
+        now = _now_iso()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO chats (id, title, created_at, updated_at)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at
+                """,
+                (chat_id, title, now, now),
+            )
+
+    def append_chat_message(self, chat_id: str, role: str, text: str) -> None:
+        now = _now_iso()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO chat_messages (chat_id, role, text, created_at)
+                VALUES (?, ?, ?, ?)
+                """,
+                (chat_id, role, text, now),
+            )
+            conn.execute(
+                "UPDATE chats SET updated_at = ? WHERE id = ?",
+                (now, chat_id),
+            )
+
+    def list_chats(self, limit: int = 30) -> list[dict[str, str]]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT id, title, created_at, updated_at FROM chats ORDER BY updated_at DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def get_chat_messages(self, chat_id: str) -> list[dict[str, str]]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT role, text, created_at FROM chat_messages WHERE chat_id = ? ORDER BY id ASC",
+                (chat_id,),
+            ).fetchall()
+        return [dict(row) for row in rows]

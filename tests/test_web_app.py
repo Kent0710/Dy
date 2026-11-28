@@ -111,29 +111,23 @@ def test_web_app_full_api_flow(tmp_path: Path) -> None:
     ws = client.get(f"/api/workspace/{c_slug}/{a_slug}").json()
     assert "Check heartbeat timeout." in ws["notes_md"]
 
-    # 4. Conversational chat endpoint (both standard and SSE streaming)
-    chat = client.post("/api/chat", json={"message": "What is the late policy?"})
+    # 4. Conversational chat endpoint (both standard and SSE streaming + SQLite chat persistence)
+    chat = client.post("/api/chat", json={"chat_id": "c-demo", "message": "What is the late policy?"})
     assert chat.status_code == 200
     assert chat.json()["reply"] == "Focus on Lab 4 first."
 
-    sse_payload = (
-        'data: {"candidates":[{"content":{"parts":[{"text":"Hello "}]}}]}\n\n'
-        'data: {"candidates":[{"content":{"parts":[{"text":"there!"}]}}]}\n\n'
+    chats_list = client.get("/api/chats").json()["chats"]
+    assert any(c["id"] == "c-demo" for c in chats_list)
+    history_msgs = client.get("/api/chats/c-demo").json()["messages"]
+    assert len(history_msgs) == 2
+
+    stream_resp = client.post(
+        "/api/chat/stream",
+        json={"chat_id": "c-stream", "message": "hi"},
     )
-    respx.post(
-        "https://api.sprites.dev/v1/gateway/gemini/g1/v1beta/models/gemini-3.8-flash:streamGenerateContent",
-        params={"alt": "sse"},
-    ).mock(
-        return_value=httpx.Response(
-            200,
-            headers={"Content-Type": "text/event-stream"},
-            content=sse_payload.encode("utf-8"),
-        )
-    )
-    stream_resp = client.post("/api/chat/stream", json={"message": "hi"})
     assert stream_resp.status_code == 200
-    assert "Hello " in stream_resp.text
-    assert "there!" in stream_resp.text
+    assert "Focus on Lab 4 " in stream_resp.text
+    assert "first." in stream_resp.text
 
 
 def test_strict_minimalist_design_constraints_audit() -> None:

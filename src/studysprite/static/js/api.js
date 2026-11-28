@@ -19,6 +19,8 @@ export const api = {
   getStatus: () => request("/api/status"),
   getTriage: () => request("/api/triage"),
   syncCanvas: () => request("/api/sync", { method: "POST" }),
+  listChats: () => request("/api/chats"),
+  getChat: (chatId) => request(`/api/chats/${encodeURIComponent(chatId)}`),
   scaffoldAssignment: (id, useLlm = true) =>
     request(`/api/scaffold/${id}?llm=${useLlm ? "1" : "0"}`, { method: "POST" }),
   getWorkspace: (courseSlug, assignmentSlug) =>
@@ -31,16 +33,16 @@ export const api = {
         body: JSON.stringify({ notes_md: notesMd }),
       }
     ),
-  chat: (message, history = []) =>
+  chat: (message, history = [], chatId = null) =>
     request("/api/chat", {
       method: "POST",
-      body: JSON.stringify({ message, history }),
+      body: JSON.stringify({ message, history, chat_id: chatId }),
     }),
-  chatStream: async (message, history = [], onChunk) => {
+  chatStream: async (message, history = [], chatId = null, onChunk) => {
     const resp = await fetch("/api/chat/stream", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message, history }),
+      body: JSON.stringify({ message, history, chat_id: chatId }),
     });
     if (!resp.ok || !resp.body) {
       const errData = await resp.json().catch(() => ({}));

@@ -1,4 +1,4 @@
-/* StudySprite Pure Chat-First App Store & Real-Time SSE Streaming */
+/* StudySprite Pure Chat-First App Store (SQLite Sprite Persistence + SSE Streaming) */
 
 const V = new URL(import.meta.url).search;
 const [{ api }, { AgentChat }, { NavSidebar }, { renderMarkdown }] = await Promise.all([
@@ -8,7 +8,6 @@ const [{ api }, { AgentChat }, { NavSidebar }, { renderMarkdown }] = await Promi
   import(`./markdown.js${V}`),
 ]);
 
-const STORAGE_KEY = "studysprite.chats.v1";
 const THEME_KEY = "studysprite.theme.v1";
 
 function resolveInitialTheme() {
@@ -32,28 +31,11 @@ function applyTheme(theme) {
   }
 }
 
-function loadChats() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function persistChats(chats) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(chats.slice(0, 30)));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
 const state = {
   status: null,
-  chats: loadChats(),
+  chats: [],
   activeChatId: null,
+  messagesByChat: {},
   theme: resolveInitialTheme(),
   syncing: false,
   syncNote: "",
@@ -65,8 +47,9 @@ applyTheme(state.theme);
 
 const root = document.getElementById("app");
 
-function getActiveChat() {
-  return state.chats.find((c) => c.id === state.activeChatId) || null;
+function getActiveMessages() {
+  if (!state.activeChatId) return [];
+  return state.messagesByChat[state.activeChatId] || [];
 }
 
 function handleNewChat() {
@@ -75,9 +58,17 @@ function handleNewChat() {
   render();
 }
 
-function handleSelectChat(chatId) {
+async function handleSelectChat(chatId) {
   if (state.sending) return;
   state.activeChatId = chatId;
+  if (!state.messagesByChat[chatId]) {
+    try {
+      const res = await api.getChat(chatId);
+      state.messagesByChat[chatId] = res.messages || [];
+    } catch (err) {
+      state.syncNote = err.message;
+    }
+  }
   render();
 }
 
@@ -87,8 +78,10 @@ function handleToggleTheme() {
   render();
 }
 
-async function refreshStatus() {
-  state.status = await api.getStatus();
+async function refreshServerState() {
+  const [status, chatsRes] = await Promise.all([api.getStatus(), api.listChats()]);
+  state.status = status;
+  state.chats = chatsRes.chats || [];
 }
 
 async function handleSync() {
@@ -98,7 +91,7 @@ async function handleSync() {
   try {
     const res = await api.syncCanvas();
     state.syncNote = `Synced ${res.synced.courses} courses, ${res.synced.assignments} items`;
-    await refreshStatus();
+    await refreshServerState();
   } catch (err) {
     state.syncNote = err.message;
   } finally {
@@ -129,37 +122,41 @@ function updateStreamingDom(fullText) {
 }
 
 async function handleSend(text) {
-  let chat = getActiveChat();
-  if (!chat) {
-    chat = {
-      id: `chat-${Date.now()}`,
-      title: text.length > 36 ? `${text.slice(0, 36)}...` : text,
-      messages: [],
-    };
-    state.chats = [chat, ...state.chats];
-    state.activeChatId = chat.id;
+  let chatId = state.activeChatId;
+  if (!chatId) {
+    chatId = `chat-${Date.now()}`;
+    const title = text.length > 36 ? `${text.slice(0, 36)}...` : text;
+    state.chats = [{ id: chatId, title }, ...state.chats];
+    state.activeChatId = chatId;
+    state.messagesByChat[chatId] = [];
   }
 
-  const priorHistory = chat.messages.slice(-8);
-  chat.messages = [...chat.messages, { role: "user", text }];
-  persistChats(state.chats);
+  const existing = state.messagesByChat[chatId] || [];
+  const priorHistory = existing.slice(-8);
+  state.messagesByChat[chatId] = [...existing, { role: "user", text }];
   state.sending = true;
   state.streamingText = "";
   render();
 
   try {
-    const finalReply = await api.chatStream(text, priorHistory, (_chunk, accumulated) => {
+    const finalReply = await api.chatStream(text, priorHistory, chatId, (_chunk, accumulated) => {
       state.streamingText = accumulated;
       updateStreamingDom(accumulated);
     });
     const replyText = finalReply.trim() || "No response returned.";
-    chat.messages = [...chat.messages, { role: "assistant", text: replyText }];
+    state.messagesByChat[chatId] = [
+      ...state.messagesByChat[chatId],
+      { role: "assistant", text: replyText },
+    ];
+    await refreshServerState();
   } catch (err) {
-    chat.messages = [...chat.messages, { role: "assistant", text: `Error: ${err.message}` }];
+    state.messagesByChat[chatId] = [
+      ...state.messagesByChat[chatId],
+      { role: "assistant", text: `Error: ${err.message}` },
+    ];
   } finally {
     state.streamingText = "";
     state.sending = false;
-    persistChats(state.chats);
     render();
   }
 }
@@ -183,10 +180,9 @@ function render() {
 
   const main = document.createElement("main");
   main.className = "ss-main-chat";
-  const active = getActiveChat();
   main.appendChild(
     AgentChat({
-      messages: active ? active.messages : [],
+      messages: getActiveMessages(),
       sending: state.sending,
       streamingText: state.streamingText,
       status: state.status,
@@ -200,7 +196,7 @@ function render() {
 async function init() {
   render();
   try {
-    await refreshStatus();
+    await refreshServerState();
   } catch (err) {
     state.syncNote = err.message;
   }
