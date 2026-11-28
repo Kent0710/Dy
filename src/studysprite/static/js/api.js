@@ -67,9 +67,15 @@ export const api = {
         if (!jsonStr) continue;
         const evt = JSON.parse(jsonStr);
         if (evt.error) throw new Error(evt.error);
+        if (evt.step && onChunk) {
+          onChunk({ type: "step", step: evt.step, fullText });
+        }
+        if (evt.tools_used && onChunk) {
+          onChunk({ type: "tools", tools: evt.tools_used, fullText });
+        }
         if (evt.chunk) {
           fullText += evt.chunk;
-          if (onChunk) onChunk(evt.chunk, fullText);
+          if (onChunk) onChunk({ type: "chunk", chunk: evt.chunk, fullText });
         }
       }
     }

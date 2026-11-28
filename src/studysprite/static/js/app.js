@@ -1,12 +1,14 @@
 /* StudySprite Pure Chat-First App Store (SQLite Sprite Persistence + SSE Streaming) */
 
 const V = new URL(import.meta.url).search;
-const [{ api }, { AgentChat }, { NavSidebar }, { renderMarkdown }] = await Promise.all([
-  import(`./api.js${V}`),
-  import(`./components/AgentChat.js${V}`),
-  import(`./components/NavSidebar.js${V}`),
-  import(`./markdown.js${V}`),
-]);
+const [{ api }, { AgentChat }, { renderFlowSteps }, { NavSidebar }, { renderMarkdown }] =
+  await Promise.all([
+    import(`./api.js${V}`),
+    import(`./components/AgentChat.js${V}`),
+    import(`./components/ChatMessage.js${V}`),
+    import(`./components/NavSidebar.js${V}`),
+    import(`./markdown.js${V}`),
+  ]);
 
 const THEME_KEY = "studysprite.theme.v1";
 
@@ -41,6 +43,7 @@ const state = {
   syncNote: "",
   sending: false,
   streamingText: "",
+  flowSteps: [],
 };
 
 applyTheme(state.theme);
@@ -100,6 +103,19 @@ async function handleSync() {
   }
 }
 
+function updateFlowDom(steps) {
+  const turn = document.getElementById("ss-streaming-turn");
+  if (!turn) return;
+  const flow = turn.querySelector(".ss-flow-outline");
+  if (flow) {
+    flow.innerHTML = renderFlowSteps(steps);
+  }
+  const scrollArea = document.getElementById("ss-chat-scroll");
+  if (scrollArea) {
+    scrollArea.scrollTop = scrollArea.scrollHeight;
+  }
+}
+
 function updateStreamingDom(fullText) {
   const turn = document.getElementById("ss-streaming-turn");
   if (!turn) return;
@@ -107,9 +123,9 @@ function updateStreamingDom(fullText) {
   if (mascot) {
     mascot.dataset.state = "talking";
   }
-  const thinking = turn.querySelector(".ss-thinking-text");
-  if (thinking) {
-    thinking.remove();
+  const flow = turn.querySelector(".ss-flow-outline");
+  if (flow) {
+    flow.remove();
   }
   const body = turn.querySelector(".ss-prose");
   if (body) {
@@ -136,12 +152,18 @@ async function handleSend(text) {
   state.messagesByChat[chatId] = [...existing, { role: "user", text }];
   state.sending = true;
   state.streamingText = "";
+  state.flowSteps = [];
   render();
 
   try {
-    const finalReply = await api.chatStream(text, priorHistory, chatId, (_chunk, accumulated) => {
-      state.streamingText = accumulated;
-      updateStreamingDom(accumulated);
+    const finalReply = await api.chatStream(text, priorHistory, chatId, (evt) => {
+      if (evt.type === "step") {
+        state.flowSteps = [...state.flowSteps, evt.step];
+        updateFlowDom(state.flowSteps);
+      } else if (evt.type === "chunk") {
+        state.streamingText = evt.fullText;
+        updateStreamingDom(evt.fullText);
+      }
     });
     const replyText = finalReply.trim() || "No response returned.";
     state.messagesByChat[chatId] = [
@@ -156,6 +178,7 @@ async function handleSend(text) {
     ];
   } finally {
     state.streamingText = "";
+    state.flowSteps = [];
     state.sending = false;
     render();
   }
@@ -185,6 +208,7 @@ function render() {
       messages: getActiveMessages(),
       sending: state.sending,
       streamingText: state.streamingText,
+      flowSteps: state.flowSteps,
       status: state.status,
       onSend: handleSend,
     })

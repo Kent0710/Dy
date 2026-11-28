@@ -453,6 +453,23 @@ body {
   color: var(--ink-secondary);
 }
 
+.ss-flow-outline {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--border-hairline);
+}
+
+.ss-flow-step {
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+.ss-flow-done {
+  color: var(--ink-tertiary);
+}
+
 /* Responsive Mobile Layout */
 @media (max-width: 768px) {
   .ss-layout {

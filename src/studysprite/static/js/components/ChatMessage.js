@@ -1,4 +1,4 @@
-/* Reusable single chat message turn component (side-by-side avatar on assistant replies) */
+/* Reusable single chat message turn component with live flow outline */
 
 const V = new URL(import.meta.url).search;
 const [{ renderMarkdown }, { StudySpriteMascot }, { StudySpriteMascot3D }] = await Promise.all([
@@ -7,11 +7,27 @@ const [{ renderMarkdown }, { StudySpriteMascot }, { StudySpriteMascot3D }] = awa
   import(`./StudySpriteMascot3D.js${V}`),
 ]);
 
+export function renderFlowSteps(steps) {
+  if (!steps || !steps.length) {
+    return `<div class="ss-flow-step ss-flow-active"><span class="ss-thinking-text">Starting<span class="ss-thinking-dots"><span>.</span><span>.</span><span>.</span></span></span></div>`;
+  }
+  return steps
+    .map((label, idx) => {
+      const isLast = idx === steps.length - 1;
+      if (isLast) {
+        return `<div class="ss-flow-step ss-flow-active message-enter"><span class="ss-thinking-text">${label}<span class="ss-thinking-dots"><span>.</span><span>.</span><span>.</span></span></span></div>`;
+      }
+      return `<div class="ss-flow-step ss-flow-done">${label}</div>`;
+    })
+    .join("");
+}
+
 export function ChatMessage({
   role,
   text,
   pending = false,
   streaming = false,
+  flowSteps = [],
   use3d = false,
 }) {
   const turn = document.createElement("article");
@@ -35,11 +51,10 @@ export function ChatMessage({
     content.className = "ss-assistant-content";
 
     if (pending) {
-      const thinking = document.createElement("div");
-      thinking.className = "ss-thinking-text";
-      thinking.innerHTML =
-        `Thinking<span class="ss-thinking-dots"><span>.</span><span>.</span><span>.</span></span>`;
-      content.appendChild(thinking);
+      const flow = document.createElement("div");
+      flow.className = "ss-flow-outline";
+      flow.innerHTML = renderFlowSteps(flowSteps);
+      content.appendChild(flow);
     }
 
     const body = document.createElement("div");

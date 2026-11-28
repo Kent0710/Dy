@@ -307,7 +307,11 @@ def create_app(settings_override: Settings | None = None) -> Starlette:
         chat_id = request.path_params["chat_id"]
         return JSONResponse({"chat_id": chat_id, "messages": storage.get_chat_messages(chat_id)})
 
-    def _run_agent_with_tools(settings: Settings, full_prompt: str) -> tuple[str, list[str]]:
+    def _run_agent_with_tools(
+        settings: Settings,
+        full_prompt: str,
+        on_step: Any = None,
+    ) -> tuple[str, list[str]]:
         with GeminiClient(settings) as gemini:
             if not gemini.is_configured():
                 return (
@@ -319,6 +323,7 @@ def create_app(settings_override: Settings | None = None) -> Starlette:
                 tool_declarations=TOOL_DECLARATIONS,
                 tool_executor=lambda name, args: execute_agent_tool(settings, name, args),
                 system_instruction=_CHAT_SYSTEM,
+                on_step=on_step,
             )
 
     async def api_chat(request: Request) -> JSONResponse:
@@ -365,30 +370,51 @@ def create_app(settings_override: Settings | None = None) -> Starlette:
         title = message[:36] + ("..." if len(message) > 36 else "")
         storage.ensure_chat(chat_id, title)
         storage.append_chat_message(chat_id, "user", message)
-        full_prompt, _ = _build_chat_prompt(settings, message, raw_history)
 
         async def _async_event_stream():
             yield f"data: {json.dumps({'chat_id': chat_id, 'title': title})}\n\n"
-            try:
-                reply, tools_used = await anyio.to_thread.run_sync(
-                    _run_agent_with_tools, settings, full_prompt
-                )
-                if tools_used:
-                    yield f"data: {json.dumps({'tools_used': tools_used})}\n\n"
-                storage.append_chat_message(chat_id, "assistant", reply)
+            yield f"data: {json.dumps({'step': 'Searching local Canvas context'})}\n\n"
 
-                # Stream smoothly in small word-group chunks for natural reading cadence
-                words = reply.split(" ")
-                step = 4
-                for idx in range(0, len(words), step):
-                    piece = " ".join(words[idx : idx + step])
-                    if idx + step < len(words):
-                        piece += " "
-                    yield f"data: {json.dumps({'chunk': piece})}\n\n"
-                    await anyio.sleep(0.025)
-                yield f"data: {json.dumps({'done': True})}\n\n"
-            except Exception as exc:
-                yield f"data: {json.dumps({'error': str(exc)})}\n\n"
+            full_prompt, _ = _build_chat_prompt(settings, message, raw_history)
+            send_stream, receive_stream = anyio.create_memory_object_stream[dict[str, Any]](32)
+
+            async def _worker() -> None:
+                def _sync_emit(step_text: str) -> None:
+                    anyio.from_thread.run(send_stream.send, {"step": step_text})
+
+                try:
+                    reply, tools_used = await anyio.to_thread.run_sync(
+                        _run_agent_with_tools, settings, full_prompt, _sync_emit
+                    )
+                    await send_stream.send({"result": reply, "tools_used": tools_used})
+                except Exception as exc:
+                    await send_stream.send({"error": str(exc)})
+                finally:
+                    await send_stream.aclose()
+
+            async with anyio.create_task_group() as tg:
+                tg.start_soon(_worker)
+                async with receive_stream:
+                    async for item in receive_stream:
+                        if "step" in item:
+                            yield f"data: {json.dumps({'step': item['step']})}\n\n"
+                        elif "error" in item:
+                            yield f"data: {json.dumps({'error': item['error']})}\n\n"
+                        elif "result" in item:
+                            reply = item["result"]
+                            tools_used = item["tools_used"]
+                            if tools_used:
+                                yield f"data: {json.dumps({'tools_used': tools_used})}\n\n"
+                            storage.append_chat_message(chat_id, "assistant", reply)
+                            words = reply.split(" ")
+                            step = 4
+                            for idx in range(0, len(words), step):
+                                piece = " ".join(words[idx : idx + step])
+                                if idx + step < len(words):
+                                    piece += " "
+                                yield f"data: {json.dumps({'chunk': piece})}\n\n"
+                                await anyio.sleep(0.025)
+                            yield f"data: {json.dumps({'done': True})}\n\n"
 
         return StreamingResponse(
             _async_event_stream(),

@@ -126,6 +126,8 @@ def test_web_app_full_api_flow(tmp_path: Path) -> None:
         json={"chat_id": "c-stream", "message": "hi"},
     )
     assert stream_resp.status_code == 200
+    assert "Searching local Canvas context" in stream_resp.text
+    assert "Drafting response" in stream_resp.text
     assert "Focus on Lab 4 " in stream_resp.text
     assert "first." in stream_resp.text
 
