@@ -269,22 +269,24 @@ export function StudySpriteMascot3D({ size = 148 } = {}) {
       prevNow = now;
       const t = now - clockStart;
 
-      // Trigger next idle move periodically
+      // Trigger next idle move frequently so it feels energetic and alive
       if (!activeMove && now >= nextMoveAt) {
         const move = MOVES[moveIdx % MOVES.length];
         moveIdx += 1 + Math.floor(Math.random() * 2);
         startMove(move);
-        nextMoveAt = now + 2.2 + Math.random() * 2.0;
+        nextMoveAt = now + 0.95 + Math.random() * 0.95;
       }
 
-      // Base idle breathe
-      let posY = Math.sin(t * 2.6) * 0.04;
-      let scaleX = 1 - Math.sin(t * 2.6) * 0.025;
-      let scaleY = 1 + Math.sin(t * 2.6) * 0.03;
+      // Upbeat, springy idle bounce (double-beat pulse feels alert & energetic)
+      const beat = Math.abs(Math.sin(t * 4.2));
+      const sway = Math.sin(t * 2.4);
+      let posY = beat * 0.065;
+      let scaleX = 1 - (beat - 0.4) * 0.055;
+      let scaleY = 1 + (beat - 0.4) * 0.07;
       let scaleZ = scaleX;
-      let rotY = targetLookX * 0.28;
-      let rotX = targetLookY * 0.14;
-      let rotZ = Math.sin(t * 1.4) * 0.035 - targetLookX * 0.06;
+      let rotY = targetLookX * 0.32 + sway * 0.08;
+      let rotX = targetLookY * 0.16;
+      let rotZ = sway * 0.055 - targetLookX * 0.07;
       let isHappy = false;
       let winkRight = false;
 
