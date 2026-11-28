@@ -1,26 +1,19 @@
-/* Reusable responsive navigation sidebar (Chat-first, zero icons/badges/circles) */
-
-const NAV_ITEMS = [
-  { id: "chat", label: "Chat" },
-  { id: "assignments", label: "Assignments" },
-  { id: "system", label: "System" },
-];
+/* Sidebar component: Title, Description, New Chat, Chats, Sync ONLY */
 
 export function NavSidebar({
-  activeRoute,
-  workspaces,
-  activeWorkspaceSlug,
+  chats,
+  activeChatId,
   syncing,
   syncNote,
   onNewChat,
-  onNavigate,
-  onOpenWorkspace,
+  onSelectChat,
   onSync,
 }) {
   const aside = document.createElement("aside");
   aside.className = "ss-sidebar";
 
   const top = document.createElement("div");
+  top.className = "ss-sidebar-top";
 
   const brand = document.createElement("div");
   brand.className = "ss-brand";
@@ -37,46 +30,39 @@ export function NavSidebar({
   newChatBtn.addEventListener("click", onNewChat);
   top.appendChild(newChatBtn);
 
-  const nav = document.createElement("nav");
-  nav.className = "ss-nav";
-  nav.setAttribute("aria-label", "Primary");
+  const chatsSection = document.createElement("div");
+  chatsSection.className = "ss-chats-section";
 
-  for (const item of NAV_ITEMS) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "ss-nav-item";
-    btn.textContent = item.label;
-    if (activeRoute === item.id) {
-      btn.setAttribute("aria-current", "page");
-    }
-    btn.addEventListener("click", () => onNavigate(item.id));
-    nav.appendChild(btn);
-  }
-  top.appendChild(nav);
+  const label = document.createElement("div");
+  label.className = "ss-chats-label";
+  label.textContent = "Chats";
+  chatsSection.appendChild(label);
 
-  if (workspaces && workspaces.length > 0) {
-    const wsBlock = document.createElement("div");
-    wsBlock.className = "ss-sidebar-section";
+  const list = document.createElement("nav");
+  list.className = "ss-chats-list";
+  list.setAttribute("aria-label", "Chats");
 
-    const wsLabel = document.createElement("div");
-    wsLabel.className = "ss-sidebar-label";
-    wsLabel.textContent = "Workspaces";
-    wsBlock.appendChild(wsLabel);
-
-    for (const item of workspaces.slice(0, 6)) {
+  if (!chats.length) {
+    const empty = document.createElement("div");
+    empty.className = "ss-chats-empty";
+    empty.textContent = "No chats yet";
+    list.appendChild(empty);
+  } else {
+    for (const chat of chats) {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "ss-nav-item ss-nav-item-sub";
-      btn.textContent = item.assignment.name;
-      if (activeRoute === "workspace" && activeWorkspaceSlug === item.assignment_slug) {
+      btn.className = "ss-chat-nav-item";
+      btn.textContent = chat.title;
+      if (chat.id === activeChatId) {
         btn.setAttribute("aria-current", "page");
       }
-      btn.addEventListener("click", () => onOpenWorkspace(item));
-      wsBlock.appendChild(btn);
+      btn.addEventListener("click", () => onSelectChat(chat.id));
+      list.appendChild(btn);
     }
-    top.appendChild(wsBlock);
   }
 
+  chatsSection.appendChild(list);
+  top.appendChild(chatsSection);
   aside.appendChild(top);
 
   const footer = document.createElement("div");
@@ -86,7 +72,7 @@ export function NavSidebar({
   syncBtn.type = "button";
   syncBtn.className = "ss-btn";
   syncBtn.disabled = Boolean(syncing);
-  syncBtn.textContent = syncing ? "Syncing Canvas..." : "Sync Canvas";
+  syncBtn.textContent = syncing ? "Syncing..." : "Sync";
   syncBtn.addEventListener("click", onSync);
   footer.appendChild(syncBtn);
 

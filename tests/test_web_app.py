@@ -111,14 +111,17 @@ def test_web_app_full_api_flow(tmp_path: Path) -> None:
 
 
 def test_strict_minimalist_design_constraints_audit() -> None:
-    """Enforce zero emojis, zero SVG icons, and zero circle/pill border-radii in static UI."""
+    """Enforce zero emojis, icons, circle/pill radii, letter-spacing, and uppercase transforms."""
     files = list(STATIC_DIR.rglob("*"))
     text_files = [f for f in files if f.is_file() and f.suffix in {".html", ".css", ".js"}]
-    assert len(text_files) >= 10
+    assert len(text_files) >= 8
 
     for path in text_files:
         content = path.read_text(encoding="utf-8")
+        lower = content.lower()
         assert not _EMOJI_RE.search(content), f"Emoji found in {path}"
-        assert "<svg" not in content.lower(), f"SVG icon found in {path}"
-        assert "border-radius: 50%" not in content.lower(), f"Circle radius found in {path}"
-        assert "border-radius: 999" not in content.lower(), f"Pill radius found in {path}"
+        assert "<svg" not in lower, f"SVG icon found in {path}"
+        assert "border-radius: 50%" not in lower, f"Circle radius found in {path}"
+        assert "border-radius: 999" not in lower, f"Pill radius found in {path}"
+        assert "letter-spacing" not in lower, f"letter-spacing found in {path}"
+        assert "text-transform: uppercase" not in lower, f"uppercase transform found in {path}"

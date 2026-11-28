@@ -1,6 +1,7 @@
-/* Claude-inspired minimalist Chat-first component (zero emojis, icons, badges, circles) */
+/* Pure Chat-First view composing ChatMessage and ChatComposer */
 
-import { renderMarkdown } from "../markdown.js";
+import { ChatComposer } from "./ChatComposer.js";
+import { ChatMessage } from "./ChatMessage.js";
 
 const STARTER_PROMPTS = [
   {
@@ -28,7 +29,7 @@ function getGreeting() {
   return "Good evening";
 }
 
-export function AgentChat({ messages, sending, status, onSend, onSync, syncing }) {
+export function AgentChat({ messages, sending, status, onSend }) {
   const shell = document.createElement("div");
   shell.className = "ss-chat-shell";
 
@@ -50,8 +51,8 @@ export function AgentChat({ messages, sending, status, onSend, onSync, syncing }
     sub.className = "ss-welcome-sub section-enter";
     sub.style.setProperty("--stagger", "1");
     sub.textContent = counts
-      ? `${counts.courses} courses and ${counts.assignments_pending} pending assignments synced locally.`
-      : "Connected to your Canvas workspace on StudySprite.";
+      ? `${counts.courses} courses and ${counts.assignments_pending} pending assignments synced.`
+      : "Ask anything about your Canvas courses and assignments.";
     empty.appendChild(sub);
 
     const grid = document.createElement("div");
@@ -74,108 +75,27 @@ export function AgentChat({ messages, sending, status, onSend, onSync, syncing }
     scrollArea.appendChild(empty);
   } else {
     const thread = document.createElement("div");
-    thread.className = "ss-chat-thread";
+    thread.className = "ss-chat-thread page-enter";
 
     for (const msg of messages) {
-      const turn = document.createElement("article");
-      turn.className =
-        msg.role === "user"
-          ? "ss-turn ss-turn-user message-enter"
-          : "ss-turn ss-turn-assistant message-enter";
-
-      const label = document.createElement("div");
-      label.className = "ss-chat-role";
-      label.textContent = msg.role === "user" ? "You" : "StudySprite";
-      turn.appendChild(label);
-
-      const body = document.createElement("div");
-      body.className = "ss-prose";
-      body.innerHTML = renderMarkdown(msg.text);
-      turn.appendChild(body);
-
-      thread.appendChild(turn);
+      thread.appendChild(ChatMessage({ role: msg.role, text: msg.text }));
     }
 
     if (sending) {
-      const thinking = document.createElement("article");
-      thinking.className = "ss-turn ss-turn-assistant message-enter";
-      thinking.innerHTML = `
-        <div class="ss-chat-role">StudySprite</div>
-        <div class="ss-status-line">Thinking...</div>
-      `;
-      thread.appendChild(thinking);
+      thread.appendChild(ChatMessage({ role: "assistant", text: "", pending: true }));
     }
 
     scrollArea.appendChild(thread);
   }
 
   shell.appendChild(scrollArea);
-
-  // Sticky bottom Claude-style composer dock
-  const dock = document.createElement("div");
-  dock.className = "ss-composer-dock";
-
-  const form = document.createElement("form");
-  form.className = "ss-composer-box";
-
-  const textarea = document.createElement("textarea");
-  textarea.className = "ss-composer-input";
-  textarea.rows = 2;
-  textarea.placeholder = "Message StudySprite about your Canvas courses, deadlines, or study plans...";
-  textarea.disabled = Boolean(sending);
-
-  const submitCurrent = () => {
-    const val = textarea.value.trim();
-    if (val && !sending) {
-      textarea.value = "";
-      onSend(val);
-    }
-  };
-
-  textarea.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      submitCurrent();
-    }
-  });
-  form.appendChild(textarea);
-
-  const bar = document.createElement("div");
-  bar.className = "ss-composer-bar";
-
-  const leftActions = document.createElement("div");
-  leftActions.className = "ss-composer-meta";
-
-  const syncInline = document.createElement("button");
-  syncInline.type = "button";
-  syncInline.className = "ss-btn ss-btn-ghost";
-  syncInline.disabled = Boolean(syncing);
-  syncInline.textContent = syncing ? "Syncing..." : "Sync Canvas";
-  syncInline.addEventListener("click", onSync);
-  leftActions.appendChild(syncInline);
-
-  const modelLabel = document.createElement("span");
-  modelLabel.className = "ss-meta-caption";
-  modelLabel.textContent = status?.gemini_model || "gemini-3.8-flash";
-  leftActions.appendChild(modelLabel);
-
-  const sendBtn = document.createElement("button");
-  sendBtn.type = "submit";
-  sendBtn.className = "ss-btn ss-btn-primary";
-  sendBtn.disabled = Boolean(sending);
-  sendBtn.textContent = sending ? "Sending..." : "Send";
-
-  bar.appendChild(leftActions);
-  bar.appendChild(sendBtn);
-  form.appendChild(bar);
-
-  form.addEventListener("submit", (e) => {
-    e.preventDefault();
-    submitCurrent();
-  });
-
-  dock.appendChild(form);
-  shell.appendChild(dock);
+  shell.appendChild(
+    ChatComposer({
+      sending,
+      modelName: status?.gemini_model,
+      onSend,
+    })
+  );
 
   queueMicrotask(() => {
     scrollArea.scrollTop = scrollArea.scrollHeight;

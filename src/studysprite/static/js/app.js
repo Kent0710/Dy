@@ -1,48 +1,56 @@
-/* StudySprite Chat-First Client Router & State Store */
+/* StudySprite Pure Chat-First App Store & Chat Session Manager */
 
 import { api } from "./api.js";
 import { AgentChat } from "./components/AgentChat.js";
-import { AssignmentList } from "./components/AssignmentList.js";
 import { NavSidebar } from "./components/NavSidebar.js";
-import { SectionHeader } from "./components/SectionHeader.js";
-import { SystemStatus } from "./components/SystemStatus.js";
-import { WorkspaceViewer } from "./components/WorkspaceViewer.js";
+
+const STORAGE_KEY = "studysprite.chats.v1";
+
+function loadChats() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function persistChats(chats) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(chats.slice(0, 30)));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 const state = {
-  route: "chat",
   status: null,
-  courses: [],
-  items: [],
-  activeWorkspace: null,
-  messages: [],
+  chats: loadChats(),
+  activeChatId: null,
   syncing: false,
   syncNote: "",
-  busyAssignmentId: null,
-  chatSending: false,
+  sending: false,
 };
 
 const root = document.getElementById("app");
 
-async function refreshData() {
-  const [status, triage] = await Promise.all([api.getStatus(), api.getTriage()]);
-  state.status = status;
-  state.courses = triage.courses || [];
-  state.items = triage.items || [];
-}
-
-function navigate(route) {
-  state.route = route;
-  if (route !== "workspace") {
-    state.activeWorkspace = null;
-  }
-  render();
+function getActiveChat() {
+  return state.chats.find((c) => c.id === state.activeChatId) || null;
 }
 
 function handleNewChat() {
-  state.messages = [];
-  state.route = "chat";
-  state.activeWorkspace = null;
+  state.activeChatId = null;
   render();
+}
+
+function handleSelectChat(chatId) {
+  state.activeChatId = chatId;
+  render();
+}
+
+async function refreshStatus() {
+  state.status = await api.getStatus();
 }
 
 async function handleSync() {
@@ -52,7 +60,7 @@ async function handleSync() {
   try {
     const res = await api.syncCanvas();
     state.syncNote = `Synced ${res.synced.courses} courses, ${res.synced.assignments} items`;
-    await refreshData();
+    await refreshStatus();
   } catch (err) {
     state.syncNote = err.message;
   } finally {
@@ -61,157 +69,62 @@ async function handleSync() {
   }
 }
 
-async function handleOpenWorkspace(item) {
-  try {
-    const ws = await api.getWorkspace(item.course_slug, item.assignment_slug);
-    state.activeWorkspace = {
-      ...ws,
-      title: item.assignment.name,
-      courseName: item.assignment.course_name,
+async function handleSend(text) {
+  let chat = getActiveChat();
+  if (!chat) {
+    chat = {
+      id: `chat-${Date.now()}`,
+      title: text.length > 36 ? `${text.slice(0, 36)}...` : text,
+      messages: [],
     };
-    state.route = "workspace";
-    render();
-  } catch (err) {
-    state.syncNote = err.message;
-    render();
+    state.chats = [chat, ...state.chats];
+    state.activeChatId = chat.id;
   }
-}
 
-async function handleScaffold(item) {
-  state.busyAssignmentId = item.assignment.id;
+  const priorHistory = chat.messages.slice(-8);
+  chat.messages = [...chat.messages, { role: "user", text }];
+  persistChats(state.chats);
+  state.sending = true;
   render();
-  try {
-    const res = await api.scaffoldAssignment(item.assignment.id, true);
-    await refreshData();
-    state.activeWorkspace = {
-      course_slug: res.item.course_slug,
-      assignment_slug: res.item.assignment_slug,
-      brief_md: res.brief_md,
-      notes_md: res.notes_md,
-      title: res.item.assignment.name,
-      courseName: res.item.assignment.course_name,
-    };
-    state.route = "workspace";
-  } catch (err) {
-    state.syncNote = err.message;
-  } finally {
-    state.busyAssignmentId = null;
-    render();
-  }
-}
 
-async function handleChatSend(text) {
-  const priorHistory = state.messages.slice(-8);
-  state.messages = [...state.messages, { role: "user", text }];
-  state.chatSending = true;
-  render();
   try {
     const res = await api.chat(text, priorHistory);
-    state.messages = [...state.messages, { role: "assistant", text: res.reply }];
+    chat.messages = [...chat.messages, { role: "assistant", text: res.reply }];
   } catch (err) {
-    state.messages = [...state.messages, { role: "assistant", text: `Error: ${err.message}` }];
+    chat.messages = [...chat.messages, { role: "assistant", text: `Error: ${err.message}` }];
   } finally {
-    state.chatSending = false;
+    persistChats(state.chats);
+    state.sending = false;
     render();
   }
-}
-
-function renderAssignments(main) {
-  main.appendChild(
-    SectionHeader({
-      title: "Assignments",
-      subtitle: "Pending Canvas assignments ranked by due date, weight, and course score.",
-      actionLabel: state.syncing ? "Syncing..." : "Sync Canvas",
-      actionDisabled: state.syncing,
-      onAction: handleSync,
-    })
-  );
-
-  const section = document.createElement("section");
-  section.className = "ss-section section-enter";
-  section.style.setProperty("--stagger", "1");
-  section.appendChild(
-    AssignmentList({
-      items: state.items,
-      busyId: state.busyAssignmentId,
-      onOpen: handleOpenWorkspace,
-      onScaffold: handleScaffold,
-    })
-  );
-  main.appendChild(section);
-}
-
-function renderWorkspace(main) {
-  const ws = state.activeWorkspace;
-  if (!ws) {
-    navigate("assignments");
-    return;
-  }
-  main.appendChild(
-    SectionHeader({
-      title: ws.title,
-      subtitle: ws.courseName || "Workspace",
-    })
-  );
-  main.appendChild(
-    WorkspaceViewer({
-      workspace: ws,
-      onBack: () => navigate("assignments"),
-      onSaveNotes: async (notesMd) => {
-        await api.saveNotes(ws.course_slug, ws.assignment_slug, notesMd);
-        state.activeWorkspace.notes_md = notesMd;
-      },
-    })
-  );
-}
-
-function renderSystem(main) {
-  main.appendChild(
-    SectionHeader({
-      title: "System",
-      subtitle: "Sprites Connector routing and zero-secret environment verification.",
-    })
-  );
-  main.appendChild(SystemStatus({ status: state.status }));
 }
 
 function render() {
   root.innerHTML = "";
-  const scaffolded = state.items.filter((i) => i.has_workspace);
 
   root.appendChild(
     NavSidebar({
-      activeRoute: state.route,
-      workspaces: scaffolded,
-      activeWorkspaceSlug: state.activeWorkspace?.assignment_slug || null,
+      chats: state.chats,
+      activeChatId: state.activeChatId,
       syncing: state.syncing,
       syncNote: state.syncNote,
       onNewChat: handleNewChat,
-      onNavigate: navigate,
-      onOpenWorkspace: handleOpenWorkspace,
+      onSelectChat: handleSelectChat,
       onSync: handleSync,
     })
   );
 
   const main = document.createElement("main");
-  if (state.route === "chat") {
-    main.className = "ss-main-chat";
-    main.appendChild(
-      AgentChat({
-        messages: state.messages,
-        sending: state.chatSending,
-        status: state.status,
-        onSend: handleChatSend,
-        onSync: handleSync,
-        syncing: state.syncing,
-      })
-    );
-  } else {
-    main.className = "ss-main page-enter";
-    if (state.route === "assignments") renderAssignments(main);
-    else if (state.route === "workspace") renderWorkspace(main);
-    else if (state.route === "system") renderSystem(main);
-  }
+  main.className = "ss-main-chat";
+  const active = getActiveChat();
+  main.appendChild(
+    AgentChat({
+      messages: active ? active.messages : [],
+      sending: state.sending,
+      status: state.status,
+      onSend: handleSend,
+    })
+  );
 
   root.appendChild(main);
 }
@@ -219,7 +132,7 @@ function render() {
 async function init() {
   render();
   try {
-    await refreshData();
+    await refreshStatus();
   } catch (err) {
     state.syncNote = err.message;
   }
