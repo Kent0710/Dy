@@ -74,7 +74,7 @@ export function StudySpriteMascot3D({ size = 148 } = {}) {
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 20);
-    camera.position.set(0, 0.18, 4.35);
+    camera.position.set(0, 0.22, 4.75);
 
     // Soft studio lighting matching the top-left glossy highlight
     const hemi = new THREE.HemisphereLight(0xffffff, 0x7ab89a, 1.35);
@@ -246,6 +246,16 @@ export function StudySpriteMascot3D({ size = 148 } = {}) {
 
     let rafId = 0;
     const clockStart = performance.now() / 1000;
+    let prevNow = clockStart;
+    let curY = 0;
+    let curSX = 1;
+    let curSY = 1;
+    let curSZ = 1;
+
+    function smoothstep(edge0, edge1, x) {
+      const u = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+      return u * u * (3 - 2 * u);
+    }
 
     function animate() {
       if (!wrap.isConnected) {
@@ -255,6 +265,8 @@ export function StudySpriteMascot3D({ size = 148 } = {}) {
       rafId = requestAnimationFrame(animate);
 
       const now = performance.now() / 1000;
+      const dt = Math.min(0.05, Math.max(0.001, now - prevNow));
+      prevNow = now;
       const t = now - clockStart;
 
       // Trigger next idle move periodically
@@ -278,42 +290,35 @@ export function StudySpriteMascot3D({ size = 148 } = {}) {
 
       if (activeMove) {
         const p = Math.min(1, (now - moveStart) / moveDuration);
+        // Smooth envelope (0 at start & end) so every move blends seamlessly
+        const env = Math.sin(p * Math.PI);
+
         if (activeMove === "jump") {
-          if (p < 0.2) {
-            const k = p / 0.2;
-            posY -= k * 0.08;
-            scaleX = 1 + k * 0.14;
-            scaleZ = 1 + k * 0.14;
-            scaleY = 1 - k * 0.16;
-          } else if (p < 0.72) {
-            const k = (p - 0.2) / 0.52;
-            const arc = Math.sin(k * Math.PI);
-            posY += arc * 0.42;
-            scaleY = 1 + arc * 0.12;
-            scaleX = 1 - arc * 0.08;
-            scaleZ = scaleX;
-            rotZ += Math.sin(k * Math.PI * 2) * 0.1;
-          } else {
-            const k = 1 - (p - 0.72) / 0.28;
-            scaleX = 1 + k * 0.1;
-            scaleZ = 1 + k * 0.1;
-            scaleY = 1 - k * 0.11;
-          }
+          // Continuous squash -> parabolic arc -> soft landing cushion
+          const antic = Math.sin(smoothstep(0.0, 0.24, p) * Math.PI);
+          const air = Math.sin(smoothstep(0.18, 0.78, p) * Math.PI);
+          const land = Math.sin(smoothstep(0.74, 1.0, p) * Math.PI);
+
+          posY += air * 0.38 - (antic * 0.07 + land * 0.05);
+          scaleY = 1 + air * 0.11 - antic * 0.14 - land * 0.11;
+          scaleX = 1 - air * 0.07 + antic * 0.12 + land * 0.09;
+          scaleZ = scaleX;
+          rotZ += Math.sin(smoothstep(0.18, 0.78, p) * Math.PI * 2) * 0.08 * env;
         } else if (activeMove === "happy") {
           isHappy = true;
-          const hop = Math.abs(Math.sin(p * Math.PI * 2));
-          posY += hop * 0.2;
+          const hop = Math.abs(Math.sin(p * Math.PI * 2)) * env;
+          posY += hop * 0.22;
           scaleY = 1 + hop * 0.09;
           scaleX = 1 - hop * 0.06;
           scaleZ = scaleX;
-          rotZ += Math.sin(p * Math.PI * 2) * 0.08;
+          rotZ += Math.sin(p * Math.PI * 2) * 0.08 * env;
         } else if (activeMove === "peek") {
-          const sway = Math.sin(p * Math.PI * 2);
+          const sway = Math.sin(p * Math.PI * 2) * env;
           rotY += sway * 0.42;
           rotZ -= sway * 0.12;
         } else if (activeMove === "wink") {
           winkRight = p > 0.15 && p < 0.8;
-          rotZ += Math.sin(p * Math.PI) * 0.12;
+          rotZ += env * 0.12;
         }
 
         if (p >= 1) {
@@ -343,16 +348,23 @@ export function StudySpriteMascot3D({ size = 148 } = {}) {
       leftEye.scale.y = eyeScaleY;
       rightEye.scale.y = winkRight ? 0.12 : eyeScaleY;
 
-      rig.position.y = posY;
-      rig.scale.set(scaleX, scaleY, scaleZ);
-      rig.rotation.x += (rotX - rig.rotation.x) * 0.18;
-      rig.rotation.y += (rotY - rig.rotation.y) * 0.18;
-      rig.rotation.z += (rotZ - rig.rotation.z) * 0.18;
+      // Frame-rate-independent smoothing eliminates all micro-stutters
+      const blend = 1 - Math.exp(-18 * dt);
+      curY += (posY - curY) * blend;
+      curSX += (scaleX - curSX) * blend;
+      curSY += (scaleY - curSY) * blend;
+      curSZ += (scaleZ - curSZ) * blend;
 
-      // Ground shadow reacts to height
-      const shadowScale = Math.max(0.65, 1 - posY * 0.75);
+      rig.position.y = curY;
+      rig.scale.set(curSX, curSY, curSZ);
+      rig.rotation.x += (rotX - rig.rotation.x) * blend;
+      rig.rotation.y += (rotY - rig.rotation.y) * blend;
+      rig.rotation.z += (rotZ - rig.rotation.z) * blend;
+
+      // Ground shadow reacts smoothly to curY
+      const shadowScale = Math.max(0.65, 1 - curY * 0.75);
       shadowMesh.scale.set(shadowScale, shadowScale, 1);
-      shadowMat.opacity = Math.max(0.35, 1 - posY * 0.9);
+      shadowMat.opacity = Math.max(0.35, 1 - curY * 0.9);
 
       renderer.render(scene, camera);
     }
