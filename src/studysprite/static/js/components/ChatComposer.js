@@ -34,7 +34,7 @@ export function ChatComposer({ sending, modelName, onSend }) {
 
   const meta = document.createElement("span");
   meta.className = "ss-meta-caption";
-  meta.textContent = modelName || "gemini-3.8-flash";
+  meta.textContent = modelName || "gemma-4-31b-it";
 
   const sendBtn = document.createElement("button");
   sendBtn.type = "submit";
