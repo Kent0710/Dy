@@ -26,8 +26,8 @@ export function ChatMessage({
 
     const mascotState = pending ? "thinking" : streaming ? "talking" : "idle";
     const mascotEl = use3d
-      ? StudySpriteMascot3D({ state: mascotState, size: 46 })
-      : StudySpriteMascot({ state: mascotState, size: 40 });
+      ? StudySpriteMascot3D({ state: mascotState, size: 54 })
+      : StudySpriteMascot({ state: mascotState, size: 42 });
     header.appendChild(mascotEl);
 
     if (pending) {
