@@ -29,14 +29,15 @@ function getGreeting() {
   return "Good evening";
 }
 
-export function AgentChat({ messages, sending, status, onSend }) {
+export function AgentChat({ messages, sending, streamingText, status, onSend }) {
   const shell = document.createElement("div");
   shell.className = "ss-chat-shell";
 
   const scrollArea = document.createElement("div");
   scrollArea.className = "ss-chat-scroll";
+  scrollArea.id = "ss-chat-scroll";
 
-  if (!messages.length) {
+  if (!messages.length && !sending) {
     const empty = document.createElement("div");
     empty.className = "ss-chat-welcome page-enter";
 
@@ -46,18 +47,9 @@ export function AgentChat({ messages, sending, status, onSend }) {
     heading.textContent = `${getGreeting()}. What are we working on?`;
     empty.appendChild(heading);
 
-    const counts = status?.counts;
-    const sub = document.createElement("p");
-    sub.className = "ss-welcome-sub section-enter";
-    sub.style.setProperty("--stagger", "1");
-    sub.textContent = counts
-      ? `${counts.courses} courses and ${counts.assignments_pending} pending assignments synced.`
-      : "Ask anything about your Canvas courses and assignments.";
-    empty.appendChild(sub);
-
     const grid = document.createElement("div");
     grid.className = "ss-prompt-grid section-enter";
-    grid.style.setProperty("--stagger", "2");
+    grid.style.setProperty("--stagger", "1");
 
     for (const prompt of STARTER_PROMPTS) {
       const card = document.createElement("button");
@@ -82,7 +74,14 @@ export function AgentChat({ messages, sending, status, onSend }) {
     }
 
     if (sending) {
-      thread.appendChild(ChatMessage({ role: "assistant", text: "", pending: true }));
+      const liveMsg = ChatMessage({
+        role: "assistant",
+        text: streamingText || "",
+        pending: !streamingText,
+        streaming: true,
+      });
+      liveMsg.id = "ss-streaming-turn";
+      thread.appendChild(liveMsg);
     }
 
     scrollArea.appendChild(thread);

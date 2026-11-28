@@ -1,8 +1,9 @@
-/* StudySprite Pure Chat-First App Store & Chat Session Manager */
+/* StudySprite Pure Chat-First App Store & Real-Time SSE Streaming */
 
 import { api } from "./api.js";
 import { AgentChat } from "./components/AgentChat.js";
 import { NavSidebar } from "./components/NavSidebar.js";
+import { renderMarkdown } from "./markdown.js";
 
 const STORAGE_KEY = "studysprite.chats.v1";
 
@@ -31,6 +32,7 @@ const state = {
   syncing: false,
   syncNote: "",
   sending: false,
+  streamingText: "",
 };
 
 const root = document.getElementById("app");
@@ -40,11 +42,13 @@ function getActiveChat() {
 }
 
 function handleNewChat() {
+  if (state.sending) return;
   state.activeChatId = null;
   render();
 }
 
 function handleSelectChat(chatId) {
+  if (state.sending) return;
   state.activeChatId = chatId;
   render();
 }
@@ -69,6 +73,19 @@ async function handleSync() {
   }
 }
 
+function updateStreamingDom(fullText) {
+  const turn = document.getElementById("ss-streaming-turn");
+  if (!turn) return;
+  const body = turn.querySelector(".ss-prose");
+  if (body) {
+    body.innerHTML = renderMarkdown(fullText);
+  }
+  const scrollArea = document.getElementById("ss-chat-scroll");
+  if (scrollArea) {
+    scrollArea.scrollTop = scrollArea.scrollHeight;
+  }
+}
+
 async function handleSend(text) {
   let chat = getActiveChat();
   if (!chat) {
@@ -85,16 +102,22 @@ async function handleSend(text) {
   chat.messages = [...chat.messages, { role: "user", text }];
   persistChats(state.chats);
   state.sending = true;
+  state.streamingText = "";
   render();
 
   try {
-    const res = await api.chat(text, priorHistory);
-    chat.messages = [...chat.messages, { role: "assistant", text: res.reply }];
+    const finalReply = await api.chatStream(text, priorHistory, (_chunk, accumulated) => {
+      state.streamingText = accumulated;
+      updateStreamingDom(accumulated);
+    });
+    const replyText = finalReply.trim() || "No response returned.";
+    chat.messages = [...chat.messages, { role: "assistant", text: replyText }];
   } catch (err) {
     chat.messages = [...chat.messages, { role: "assistant", text: `Error: ${err.message}` }];
   } finally {
-    persistChats(state.chats);
+    state.streamingText = "";
     state.sending = false;
+    persistChats(state.chats);
     render();
   }
 }
@@ -121,6 +144,7 @@ function render() {
     AgentChat({
       messages: active ? active.messages : [],
       sending: state.sending,
+      streamingText: state.streamingText,
       status: state.status,
       onSend: handleSend,
     })

@@ -2,7 +2,7 @@
 
 import { renderMarkdown } from "../markdown.js";
 
-export function ChatMessage({ role, text, pending = false }) {
+export function ChatMessage({ role, text, pending = false, streaming = false }) {
   const turn = document.createElement("article");
   turn.className =
     role === "user"
@@ -14,17 +14,14 @@ export function ChatMessage({ role, text, pending = false }) {
   label.textContent = role === "user" ? "You" : "StudySprite";
   turn.appendChild(label);
 
+  const body = document.createElement("div");
+  body.className = streaming ? "ss-prose ss-streaming-body" : "ss-prose";
   if (pending) {
-    const line = document.createElement("div");
-    line.className = "ss-status-line";
-    line.textContent = "Thinking...";
-    turn.appendChild(line);
+    body.innerHTML = `<span class="ss-thinking-text">Thinking...</span>`;
   } else {
-    const body = document.createElement("div");
-    body.className = "ss-prose";
     body.innerHTML = renderMarkdown(text);
-    turn.appendChild(body);
   }
+  turn.appendChild(body);
 
   return turn;
 }

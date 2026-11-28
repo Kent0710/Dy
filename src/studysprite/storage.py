@@ -225,16 +225,19 @@ class StudyStorage:
         if not cleaned:
             return []
         fts_query = " OR ".join(f'"{tok}"' for tok in cleaned.split())
-        with self._connect() as conn:
-            rows = conn.execute(
-                """
-                SELECT kind, item_id, course_name, title,
-                       snippet(course_fts, 4, '[', ']', '...', 24) AS excerpt
-                FROM course_fts
-                WHERE course_fts MATCH ?
-                ORDER BY rank
-                LIMIT ?
-                """,
-                (fts_query, limit),
-            ).fetchall()
-        return [dict(row) for row in rows]
+        try:
+            with self._connect() as conn:
+                rows = conn.execute(
+                    """
+                    SELECT kind, item_id, course_name, title,
+                           snippet(course_fts, 4, '[', ']', '...', 24) AS excerpt
+                    FROM course_fts
+                    WHERE course_fts MATCH ?
+                    ORDER BY rank
+                    LIMIT ?
+                    """,
+                    (fts_query, limit),
+                ).fetchall()
+            return [dict(row) for row in rows]
+        except sqlite3.OperationalError:
+            return []

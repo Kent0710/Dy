@@ -36,4 +36,41 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ message, history }),
     }),
+  chatStream: async (message, history = [], onChunk) => {
+    const resp = await fetch("/api/chat/stream", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message, history }),
+    });
+    if (!resp.ok || !resp.body) {
+      const errData = await resp.json().catch(() => ({}));
+      throw new Error(errData.error || `Request failed (${resp.status})`);
+    }
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let fullText = "";
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const parts = buffer.split("\n\n");
+      buffer = parts.pop() || "";
+
+      for (const part of parts) {
+        const line = part.trim();
+        if (!line.startsWith("data:")) continue;
+        const jsonStr = line.slice(5).trim();
+        if (!jsonStr) continue;
+        const evt = JSON.parse(jsonStr);
+        if (evt.error) throw new Error(evt.error);
+        if (evt.chunk) {
+          fullText += evt.chunk;
+          if (onChunk) onChunk(evt.chunk, fullText);
+        }
+      }
+    }
+    return fullText;
+  },
 };

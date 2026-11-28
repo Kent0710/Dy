@@ -219,16 +219,10 @@ body {
 }
 
 .ss-welcome-title {
-  margin: 0;
+  margin: 0 0 var(--space-8);
   font-size: clamp(1.5rem, 3vw, 2rem);
   font-weight: 550;
   color: var(--ink-primary);
-}
-
-.ss-welcome-sub {
-  margin: var(--space-2) 0 var(--space-8);
-  font-size: var(--text-sm);
-  color: var(--ink-secondary);
 }
 
 .ss-prompt-grid {

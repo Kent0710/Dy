@@ -1,15 +1,29 @@
 """Google Gemini REST client supporting Fly.io Sprites Gemini Connector.
 
-Uses native `POST /models/{model}:generateContent` over `httpx` so zero extra
-vendor SDK dependencies are required and Fly.io's Sprites Gateway injects the
-API key seamlessly when `STUDYSPRITE_GEMINI_BASE_URL` points to `api.sprites.dev`.
+Uses native `POST /models/{model}:generateContent` and `:streamGenerateContent?alt=sse`
+over `httpx` so zero extra vendor SDK dependencies are required and Fly.io's
+Sprites Gateway injects the API key seamlessly when `STUDYSPRITE_GEMINI_BASE_URL`
+points to `api.sprites.dev`.
 """
 
 from __future__ import annotations
 
+import json
+from collections.abc import Iterator
+
 import httpx
 
 from studysprite.config import FALLBACK_GEMINI_MODEL, Settings
+
+_FALLBACK_STATUSES = {404, 429, 503}
+
+
+def _extract_text_from_chunk(body: dict) -> str:
+    candidates = body.get("candidates") or []
+    if not candidates:
+        return ""
+    parts = (candidates[0].get("content") or {}).get("parts") or []
+    return "".join(str(p.get("text", "")) for p in parts if p.get("text"))
 
 
 class GeminiClient:
@@ -19,7 +33,7 @@ class GeminiClient:
         self,
         settings: Settings,
         client: httpx.Client | None = None,
-        timeout: float = 30.0,
+        timeout: float = 15.0,
     ) -> None:
         self.settings = settings
         headers: dict[str, str] = {"Content-Type": "application/json"}
@@ -63,29 +77,89 @@ class GeminiClient:
                 models.append(name)
         return models
 
+    def _build_payload(self, prompt: str, system_instruction: str | None) -> dict[str, object]:
+        payload: dict[str, object] = {
+            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        }
+        if system_instruction:
+            payload["systemInstruction"] = {"parts": [{"text": system_instruction}]}
+        return payload
+
     def generate_text(
         self,
         prompt: str,
         system_instruction: str | None = None,
         model: str | None = None,
     ) -> str:
-        """Call `POST /models/{model}:generateContent` with automatic fallback on 404."""
+        """Call `POST /models/{model}:generateContent` with automatic fallback on 404/429/503/timeout."""
         target_model = model or self.settings.gemini_model
-        payload: dict[str, object] = {
-            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-        }
-        if system_instruction:
-            payload["systemInstruction"] = {"parts": [{"text": system_instruction}]}
+        payload = self._build_payload(prompt, system_instruction)
 
-        resp = self._client.post(f"/models/{target_model}:generateContent", json=payload)
-        if resp.status_code in {404, 429, 503} and target_model != FALLBACK_GEMINI_MODEL:
+        try:
+            resp = self._client.post(f"/models/{target_model}:generateContent", json=payload)
+            if resp.status_code in _FALLBACK_STATUSES and target_model != FALLBACK_GEMINI_MODEL:
+                resp = self._client.post(
+                    f"/models/{FALLBACK_GEMINI_MODEL}:generateContent", json=payload
+                )
+        except httpx.TimeoutException:
+            if target_model == FALLBACK_GEMINI_MODEL:
+                raise
             resp = self._client.post(
                 f"/models/{FALLBACK_GEMINI_MODEL}:generateContent", json=payload
             )
+
         resp.raise_for_status()
-        body = resp.json()
-        candidates = body.get("candidates") or []
-        if not candidates:
-            return ""
-        parts = (candidates[0].get("content") or {}).get("parts") or []
-        return "\n".join(str(p.get("text", "")) for p in parts if p.get("text")).strip()
+        return _extract_text_from_chunk(resp.json()).strip()
+
+    def stream_text(
+        self,
+        prompt: str,
+        system_instruction: str | None = None,
+        model: str | None = None,
+    ) -> Iterator[str]:
+        """Yield text deltas via `:streamGenerateContent?alt=sse` with automatic fallback."""
+        target_model = model or self.settings.gemini_model
+        payload = self._build_payload(prompt, system_instruction)
+        models_to_try = (
+            [target_model, FALLBACK_GEMINI_MODEL]
+            if target_model != FALLBACK_GEMINI_MODEL
+            else [target_model]
+        )
+
+        last_exc: Exception | None = None
+        for idx, candidate_model in enumerate(models_to_try):
+            has_next = idx + 1 < len(models_to_try)
+            yielded_any = False
+            try:
+                with self._client.stream(
+                    "POST",
+                    f"/models/{candidate_model}:streamGenerateContent",
+                    params={"alt": "sse"},
+                    json=payload,
+                ) as resp:
+                    if resp.status_code in _FALLBACK_STATUSES and has_next:
+                        continue
+                    resp.raise_for_status()
+                    for line in resp.iter_lines():
+                        if not line or not line.startswith("data:"):
+                            continue
+                        raw = line.removeprefix("data:").strip()
+                        if not raw or raw == "[DONE]":
+                            continue
+                        try:
+                            chunk_obj = json.loads(raw)
+                        except json.JSONDecodeError:
+                            continue
+                        delta = _extract_text_from_chunk(chunk_obj)
+                        if delta:
+                            yielded_any = True
+                            yield delta
+                return
+            except (httpx.TimeoutException, httpx.HTTPStatusError) as exc:
+                last_exc = exc
+                if not yielded_any and has_next:
+                    continue
+                raise
+
+        if last_exc is not None:
+            raise last_exc

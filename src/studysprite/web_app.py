@@ -6,13 +6,15 @@ Sprite Service on port 8080 (`https://<sprite>-<org>.sprites.app`).
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 from typing import Any
 
+import anyio
 from starlette.applications import Starlette
 from starlette.requests import Request
-from starlette.responses import FileResponse, JSONResponse, Response
+from starlette.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
@@ -217,16 +219,15 @@ def create_app(settings_override: Settings | None = None) -> Starlette:
         (folder / "NOTES.md").write_text(notes_md, encoding="utf-8")
         return JSONResponse({"saved": True, "bytes": len(notes_md.encode("utf-8"))})
 
-    async def api_chat(request: Request) -> JSONResponse:
-        if denied := _check_access_key(request):
-            return denied
-        settings = _resolve_settings(settings_override)
+    def _build_chat_prompt(
+        settings: Settings, message: str, raw_history: Any
+    ) -> tuple[str, list[dict[str, str]]]:
         storage = StudyStorage(settings.db_path)
-        payload = await request.json()
-        message = str(payload.get("message", "")).strip()
-        raw_history = payload.get("history") or []
-        if not message:
-            return JSONResponse({"error": "Message cannot be empty."}, status_code=400)
+        matches = storage.search_notes(message, limit=5)
+        courses = storage.get_courses()
+        upcoming = triage_assignments(
+            storage.get_assignments(include_submitted=False), courses, limit=5
+        )
 
         history_lines: list[str] = []
         if isinstance(raw_history, list):
@@ -235,12 +236,6 @@ def create_app(settings_override: Settings | None = None) -> Starlette:
                     role_label = "User" if turn.get("role") == "user" else "StudySprite"
                     history_lines.append(f"{role_label}: {str(turn['text'])[:800]}")
         history_block = "\n".join(history_lines)
-
-        matches = storage.search_notes(message, limit=5)
-        courses = storage.get_courses()
-        upcoming = triage_assignments(
-            storage.get_assignments(include_submitted=False), courses, limit=5
-        )
 
         context_parts: list[str] = []
         if courses:
@@ -266,37 +261,84 @@ def create_app(settings_override: Settings | None = None) -> Starlette:
             )
 
         context_text = "\n\n".join(context_parts) or "No Canvas data synced yet."
+        convo_section = f"Recent Conversation:\n{history_block}\n\n" if history_block else ""
+        full_prompt = (
+            f"Canvas Context:\n{context_text}\n\n"
+            f"{convo_section}"
+            f"User Question:\n{message}"
+        )
+        return full_prompt, matches
 
-        with GeminiClient(settings) as gemini:
-            if not gemini.is_configured():
-                return JSONResponse(
-                    {
-                        "reply": (
-                            "Gemini is not configured in this environment. "
-                            "Local Canvas summary:\n\n" + context_text
-                        ),
-                        "sources": matches,
-                    }
-                )
-            try:
-                convo_section = (
-                    f"Recent Conversation:\n{history_block}\n\n" if history_block else ""
-                )
-                reply = gemini.generate_text(
-                    prompt=(
-                        f"Canvas Context:\n{context_text}\n\n"
-                        f"{convo_section}"
-                        f"User Question:\n{message}"
-                    ),
-                    system_instruction=(
-                        "You are StudySprite, a calm, thoughtful personal academic agent. "
-                        "Write in clear, concise prose and clean Markdown. Never use emojis."
-                    ),
-                )
-            except Exception as exc:
-                return JSONResponse({"error": f"Gemini request failed: {exc}"}, status_code=502)
+    _CHAT_SYSTEM = (
+        "You are StudySprite, a calm, thoughtful personal academic agent. "
+        "Write in clear, concise prose and clean Markdown. Never use emojis."
+    )
 
+    async def api_chat(request: Request) -> JSONResponse:
+        if denied := _check_access_key(request):
+            return denied
+        settings = _resolve_settings(settings_override)
+        payload = await request.json()
+        message = str(payload.get("message", "")).strip()
+        raw_history = payload.get("history") or []
+        if not message:
+            return JSONResponse({"error": "Message cannot be empty."}, status_code=400)
+
+        full_prompt, matches = _build_chat_prompt(settings, message, raw_history)
+
+        def _call_gemini() -> str | None:
+            with GeminiClient(settings) as gemini:
+                if not gemini.is_configured():
+                    return None
+                return gemini.generate_text(prompt=full_prompt, system_instruction=_CHAT_SYSTEM)
+
+        try:
+            reply = await anyio.to_thread.run_sync(_call_gemini)
+        except Exception as exc:
+            return JSONResponse({"error": f"Gemini request failed: {exc}"}, status_code=502)
+
+        if reply is None:
+            return JSONResponse(
+                {
+                    "reply": "Gemini is not configured in this environment.\n\n" + full_prompt,
+                    "sources": matches,
+                }
+            )
         return JSONResponse({"reply": reply, "sources": matches})
+
+    async def api_chat_stream(request: Request) -> Response:
+        if denied := _check_access_key(request):
+            return denied
+        settings = _resolve_settings(settings_override)
+        payload = await request.json()
+        message = str(payload.get("message", "")).strip()
+        raw_history = payload.get("history") or []
+        if not message:
+            return JSONResponse({"error": "Message cannot be empty."}, status_code=400)
+
+        full_prompt, _ = _build_chat_prompt(settings, message, raw_history)
+
+        def _event_generator():
+            try:
+                with GeminiClient(settings) as gemini:
+                    if not gemini.is_configured():
+                        fallback = "Gemini is not configured in this environment."
+                        yield f"data: {json.dumps({'chunk': fallback})}\n\n"
+                        yield f"data: {json.dumps({'done': True})}\n\n"
+                        return
+                    for delta in gemini.stream_text(
+                        prompt=full_prompt, system_instruction=_CHAT_SYSTEM
+                    ):
+                        yield f"data: {json.dumps({'chunk': delta})}\n\n"
+                yield f"data: {json.dumps({'done': True})}\n\n"
+            except Exception as exc:
+                yield f"data: {json.dumps({'error': str(exc)})}\n\n"
+
+        return StreamingResponse(
+            _event_generator(),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
 
     routes = [
         Route("/", index, methods=["GET"]),
@@ -311,6 +353,7 @@ def create_app(settings_override: Settings | None = None) -> Starlette:
             methods=["PUT"],
         ),
         Route("/api/chat", api_chat, methods=["POST"]),
+        Route("/api/chat/stream", api_chat_stream, methods=["POST"]),
         Mount("/static", app=StaticFiles(directory=str(STATIC_DIR)), name="static"),
     ]
     return Starlette(routes=routes)

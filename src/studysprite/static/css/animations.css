@@ -47,6 +47,26 @@
   animation: ss-message-enter 280ms var(--ease-out-expo) both;
 }
 
+@keyframes ss-soft-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+.ss-thinking-text {
+  font-size: var(--text-sm);
+  color: var(--ink-secondary);
+  animation: ss-soft-pulse 1.4s ease-in-out infinite;
+}
+
+.ss-streaming-body > * {
+  animation: ss-message-enter 220ms var(--ease-out-expo) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .page-enter,
   .section-enter,
