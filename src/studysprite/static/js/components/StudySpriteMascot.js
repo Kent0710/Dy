@@ -4,7 +4,7 @@
 
 let mascotInstanceCounter = 0;
 
-const IDLE_MOVES = ["jump", "happy", "peek", "wink", "spin", "jump", "happy"];
+const IDLE_MOVES = ["jump", "happy", "peek", "wink", "jump", "happy"];
 
 export function StudySpriteMascot({ state = "idle", size = 124 } = {}) {
   mascotInstanceCounter += 1;
@@ -150,7 +150,7 @@ export function StudySpriteMascot({ state = "idle", size = 124 } = {}) {
         if (wrap.dataset.state === "idle" && !wrap.dataset.move) {
           const move = IDLE_MOVES[idx % IDLE_MOVES.length];
           idx += 1 + Math.floor(Math.random() * 2);
-          triggerMove(move, move === "spin" ? 850 : 950);
+          triggerMove(move, 950);
         }
         scheduleNext();
       }, delay);
@@ -158,14 +158,14 @@ export function StudySpriteMascot({ state = "idle", size = 124 } = {}) {
     scheduleNext();
   }
 
-  // Interactive click: cycle between joyful jump-spin and big happy smile!
+  // Interactive click: cycle between joyful jump and happy smile!
   let clickCount = 0;
   wrap.addEventListener("click", () => {
     clickCount += 1;
-    const move = clickCount % 2 === 1 ? "spin" : "jump";
+    const move = clickCount % 2 === 1 ? "jump" : "happy";
     delete wrap.dataset.move;
     void wrap.offsetWidth;
-    triggerMove(move, 850);
+    triggerMove(move, 900);
   });
 
   return wrap;

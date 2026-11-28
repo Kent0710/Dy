@@ -24,7 +24,7 @@ function createShadowTexture(THREE) {
   return new THREE.CanvasTexture(canvas);
 }
 
-const MOVES = ["jump", "happy", "spin", "peek", "wink", "jump", "happy"];
+const MOVES = ["jump", "happy", "peek", "wink", "jump", "happy"];
 
 export function StudySpriteMascot3D({ size = 148 } = {}) {
   const wrap = document.createElement("div");
@@ -236,12 +236,12 @@ export function StudySpriteMascot3D({ size = 148 } = {}) {
     function startMove(name) {
       activeMove = name;
       moveStart = performance.now() / 1000;
-      moveDuration = name === "spin" ? 0.92 : name === "happy" ? 1.05 : 0.88;
+      moveDuration = name === "happy" ? 1.05 : 0.88;
     }
 
     wrap.addEventListener("click", () => {
       clickCount += 1;
-      startMove(clickCount % 2 === 1 ? "spin" : "jump");
+      startMove(clickCount % 2 === 1 ? "jump" : "happy");
     });
 
     let rafId = 0;
@@ -299,14 +299,6 @@ export function StudySpriteMascot3D({ size = 148 } = {}) {
             scaleZ = 1 + k * 0.1;
             scaleY = 1 - k * 0.11;
           }
-        } else if (activeMove === "spin") {
-          const ease = 1 - Math.pow(1 - p, 3);
-          const arc = Math.sin(p * Math.PI);
-          posY += arc * 0.28;
-          rotY += ease * Math.PI * 2;
-          scaleY = 1 + arc * 0.08;
-          scaleX = 1 - arc * 0.05;
-          scaleZ = scaleX;
         } else if (activeMove === "happy") {
           isHappy = true;
           const hop = Math.abs(Math.sin(p * Math.PI * 2));
