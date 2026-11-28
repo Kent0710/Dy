@@ -1,9 +1,12 @@
 /* StudySprite Pure Chat-First App Store & Real-Time SSE Streaming */
 
-import { api } from "./api.js";
-import { AgentChat } from "./components/AgentChat.js";
-import { NavSidebar } from "./components/NavSidebar.js";
-import { renderMarkdown } from "./markdown.js";
+const V = new URL(import.meta.url).search;
+const [{ api }, { AgentChat }, { NavSidebar }, { renderMarkdown }] = await Promise.all([
+  import(`./api.js${V}`),
+  import(`./components/AgentChat.js${V}`),
+  import(`./components/NavSidebar.js${V}`),
+  import(`./markdown.js${V}`),
+]);
 
 const STORAGE_KEY = "studysprite.chats.v1";
 const THEME_KEY = "studysprite.theme.v1";

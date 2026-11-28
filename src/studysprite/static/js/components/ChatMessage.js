@@ -1,6 +1,7 @@
 /* Reusable single chat message turn component */
 
-import { renderMarkdown } from "../markdown.js";
+const V = new URL(import.meta.url).search;
+const { renderMarkdown } = await import(`../markdown.js${V}`);
 
 export function ChatMessage({ role, text, pending = false, streaming = false }) {
   const turn = document.createElement("article");

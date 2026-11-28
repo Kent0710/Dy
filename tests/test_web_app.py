@@ -74,10 +74,11 @@ def test_web_app_full_api_flow(tmp_path: Path) -> None:
 
     client = TestClient(create_app(settings_override=settings))
 
-    # 1. HTML shell & static assets (must disable browser caching so updates appear immediately)
+    # 1. HTML shell & static assets (must disable browser caching and version asset URLs)
     root_resp = client.get("/")
     assert root_resp.status_code == 200
     assert "no-store" in root_resp.headers.get("cache-control", "")
+    assert "/static/js/app.js?v=" in root_resp.text
     assert client.get("/static/css/tokens.css").status_code == 200
     app_js_resp = client.get("/static/js/app.js")
     assert app_js_resp.status_code == 200

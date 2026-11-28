@@ -15,7 +15,7 @@ import anyio
 from starlette.applications import Starlette
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
-from starlette.responses import FileResponse, JSONResponse, Response, StreamingResponse
+from starlette.responses import HTMLResponse, JSONResponse, Response, StreamingResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
@@ -78,7 +78,19 @@ def create_app(settings_override: Settings | None = None) -> Starlette:
     """Create the StudySprite Starlette ASGI application."""
 
     async def index(_request: Request) -> Response:
-        return FileResponse(STATIC_DIR / "index.html")
+        latest_mtime = max(
+            (int(p.stat().st_mtime_ns) for p in STATIC_DIR.rglob("*") if p.is_file()),
+            default=1,
+        )
+        html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+        for asset in (
+            "/static/css/tokens.css",
+            "/static/css/animations.css",
+            "/static/css/components.css",
+            "/static/js/app.js",
+        ):
+            html = html.replace(f'"{asset}"', f'"{asset}?v={latest_mtime}"')
+        return HTMLResponse(html)
 
     async def api_status(request: Request) -> JSONResponse:
         if denied := _check_access_key(request):

@@ -1,7 +1,10 @@
 /* Pure Chat-First view composing ChatMessage and ChatComposer */
 
-import { ChatComposer } from "./ChatComposer.js";
-import { ChatMessage } from "./ChatMessage.js";
+const V = new URL(import.meta.url).search;
+const [{ ChatComposer }, { ChatMessage }] = await Promise.all([
+  import(`./ChatComposer.js${V}`),
+  import(`./ChatMessage.js${V}`),
+]);
 
 const STARTER_PROMPTS = [
   {
