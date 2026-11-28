@@ -283,16 +283,21 @@ body {
 }
 
 .ss-turn {
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-lg);
 }
 
 .ss-turn-user {
+  align-self: flex-end;
+  width: fit-content;
+  max-width: min(76%, 540px);
   background: var(--bg-subtle);
   border: 1px solid var(--border-hairline);
+  margin-left: auto;
 }
 
 .ss-turn-assistant {
+  width: 100%;
   background: transparent;
   padding-left: var(--space-1);
   padding-right: var(--space-1);

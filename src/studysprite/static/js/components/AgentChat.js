@@ -48,7 +48,7 @@ export function AgentChat({ messages, sending, streamingText, status, onSend }) 
     const mascotWrap = document.createElement("div");
     mascotWrap.className = "ss-welcome-mascot section-enter";
     mascotWrap.style.setProperty("--stagger", "0");
-    mascotWrap.appendChild(StudySpriteMascot({ state: "idle", size: 96 }));
+    mascotWrap.appendChild(StudySpriteMascot({ state: "idle", size: 128 }));
     empty.appendChild(mascotWrap);
 
     const heading = document.createElement("h1");

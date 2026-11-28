@@ -18,7 +18,7 @@ export function ChatMessage({ role, text, pending = false, streaming = false }) 
 
   if (role === "assistant") {
     const mascotState = pending ? "thinking" : streaming ? "talking" : "idle";
-    label.appendChild(StudySpriteMascot({ state: mascotState, size: 26 }));
+    label.appendChild(StudySpriteMascot({ state: mascotState, size: 38 }));
     const name = document.createElement("span");
     name.textContent = "StudySprite";
     label.appendChild(name);
