@@ -110,6 +110,10 @@ async function handleSync() {
 function updateStreamingDom(fullText) {
   const turn = document.getElementById("ss-streaming-turn");
   if (!turn) return;
+  const mascot = turn.querySelector(".ss-mascot-wrap");
+  if (mascot) {
+    mascot.dataset.state = "talking";
+  }
   const body = turn.querySelector(".ss-prose");
   if (body) {
     body.innerHTML = renderMarkdown(fullText);

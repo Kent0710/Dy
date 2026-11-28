@@ -1,4 +1,4 @@
-/* Living StudySprite Mascot Component (pure SVG + CSS keyframe states) */
+/* Living StudySprite Mascot Component (idle, thinking, talking, and click-boop states) */
 
 export function StudySpriteMascot({ state = "idle", size = 96 } = {}) {
   const wrap = document.createElement("div");
@@ -46,7 +46,7 @@ export function StudySpriteMascot({ state = "idle", size = 96 } = {}) {
         />
         <ellipse cx="55" cy="79" rx="3" ry="3.4" fill="#ffffff" opacity="0.85" />
 
-        <!-- Face Group -->
+        <!-- Face Group (glances & tilts like a living companion) -->
         <g class="ss-mascot-face">
           <!-- Blush Cheeks -->
           <ellipse cx="64" cy="112" rx="7.5" ry="4" fill="#e4beb5" opacity="0.9" />

@@ -1,7 +1,10 @@
-/* Reusable single chat message turn component */
+/* Reusable single chat message turn component with living mascot & Thinking micro-animation */
 
 const V = new URL(import.meta.url).search;
-const { renderMarkdown } = await import(`../markdown.js${V}`);
+const [{ renderMarkdown }, { StudySpriteMascot }] = await Promise.all([
+  import(`../markdown.js${V}`),
+  import(`./StudySpriteMascot.js${V}`),
+]);
 
 export function ChatMessage({ role, text, pending = false, streaming = false }) {
   const turn = document.createElement("article");
@@ -12,13 +15,25 @@ export function ChatMessage({ role, text, pending = false, streaming = false }) 
 
   const label = document.createElement("div");
   label.className = "ss-chat-role";
-  label.textContent = role === "user" ? "You" : "StudySprite";
+
+  if (role === "assistant") {
+    const mascotState = pending ? "thinking" : streaming ? "talking" : "idle";
+    label.appendChild(StudySpriteMascot({ state: mascotState, size: 26 }));
+    const name = document.createElement("span");
+    name.textContent = "StudySprite";
+    label.appendChild(name);
+  } else {
+    label.textContent = "You";
+  }
   turn.appendChild(label);
 
   const body = document.createElement("div");
   body.className = streaming ? "ss-prose ss-streaming-body" : "ss-prose";
   if (pending) {
-    body.innerHTML = `<span class="ss-thinking-text">Thinking...</span>`;
+    body.innerHTML =
+      `<span class="ss-thinking-text">Thinking` +
+      `<span class="ss-thinking-dots"><span>.</span><span>.</span><span>.</span></span>` +
+      `</span>`;
   } else {
     body.innerHTML = renderMarkdown(text);
   }
