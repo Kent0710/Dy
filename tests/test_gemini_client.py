@@ -60,3 +60,28 @@ def test_gemini_falls_back_on_404_model_not_found(tmp_path) -> None:
 
     assert text == "Fallback response"
     assert fallback.calls.last.request.headers["x-goog-api-key"] == "local-key-123"
+
+
+@respx.mock
+def test_gemini_falls_back_on_503_overload(tmp_path) -> None:
+    settings = Settings(
+        canvas_base_url="https://school.instructure.com/api/v1",
+        gemini_base_url="https://generativelanguage.googleapis.com/v1beta",
+        gemini_model="gemini-3.8-flash",
+        workspace_dir=tmp_path,
+        gemini_dev_api_key="local-key-123",
+    )
+    respx.post(
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent"
+    ).mock(return_value=httpx.Response(503, json={"error": {"message": "Overloaded"}}))
+    respx.post(
+        f"https://generativelanguage.googleapis.com/v1beta/models/{FALLBACK_GEMINI_MODEL}:generateContent"
+    ).mock(
+        return_value=httpx.Response(
+            200,
+            json={"candidates": [{"content": {"parts": [{"text": "Recovered via flash-lite"}]}}]},
+        )
+    )
+
+    with GeminiClient(settings) as client:
+        assert client.generate_text("Ping") == "Recovered via flash-lite"

@@ -29,6 +29,10 @@ def score_assignment(
     if hours_until_due is None:
         time_score = 10.0
         urgency = "NO DUE DATE"
+    elif hours_until_due < -2160:
+        # >90 days overdue (e.g. old unclosed library/orientation courses)
+        time_score = 5.0
+        urgency = "STALE OVERDUE"
     elif hours_until_due < 0:
         time_score = 70.0
         urgency = "OVERDUE"

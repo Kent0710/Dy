@@ -78,7 +78,7 @@ class GeminiClient:
             payload["systemInstruction"] = {"parts": [{"text": system_instruction}]}
 
         resp = self._client.post(f"/models/{target_model}:generateContent", json=payload)
-        if resp.status_code == 404 and target_model != FALLBACK_GEMINI_MODEL:
+        if resp.status_code in {404, 429, 503} and target_model != FALLBACK_GEMINI_MODEL:
             resp = self._client.post(
                 f"/models/{FALLBACK_GEMINI_MODEL}:generateContent", json=payload
             )
