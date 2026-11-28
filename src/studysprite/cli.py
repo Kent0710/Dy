@@ -274,11 +274,24 @@ def mcp() -> None:
 def web(
     host: str = typer.Option("127.0.0.1", "--host", help="Bind address (0.0.0.0 on Sprite)."),
     port: int = typer.Option(8080, "--port", help="HTTP port (Fly.io Sprite default: 8080)."),
+    reload: bool | None = typer.Option(
+        None,
+        "--reload/--no-reload",
+        help="Auto-reload on Python changes (defaults to on for 127.0.0.1).",
+    ),
 ) -> None:
     """Start the minimalist StudySprite web interface."""
+    from pathlib import Path
     import uvicorn
 
-    from studysprite.web_app import create_app
-
+    use_reload = (host == "127.0.0.1") if reload is None else reload
     console.print(f"StudySprite Web running at http://{host}:{port}")
-    uvicorn.run(create_app(), host=host, port=port, log_level="info")
+    uvicorn.run(
+        "studysprite.web_app:create_app",
+        factory=True,
+        host=host,
+        port=port,
+        reload=use_reload,
+        reload_dirs=[str(Path(__file__).parent)] if use_reload else None,
+        log_level="info",
+    )
