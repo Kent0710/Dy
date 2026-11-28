@@ -1,0 +1,385 @@
+/* True 3D WebGL StudySprite Mascot (vendored Three.js, zero Sprite CPU cost) */
+
+const V = new URL(import.meta.url).search;
+
+let threePromise = null;
+function loadThree() {
+  if (!threePromise) {
+    threePromise = import(`../vendor/three.module.min.js${V}`);
+  }
+  return threePromise;
+}
+
+function createShadowTexture(THREE) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  const grad = ctx.createRadialGradient(64, 64, 8, 64, 64, 60);
+  grad.addColorStop(0, "rgba(0, 0, 0, 0.28)");
+  grad.addColorStop(0.6, "rgba(0, 0, 0, 0.1)");
+  grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(canvas);
+}
+
+const MOVES = ["jump", "happy", "spin", "peek", "wink", "jump", "happy"];
+
+export function StudySpriteMascot3D({ size = 148 } = {}) {
+  const wrap = document.createElement("div");
+  wrap.className = "ss-mascot-3d-wrap";
+  wrap.style.width = `${size}px`;
+  wrap.style.height = `${size}px`;
+  wrap.setAttribute("role", "img");
+  wrap.setAttribute("aria-label", "StudySprite 3D mascot");
+
+  // Respect reduced motion or missing WebGL via clean SVG fallback
+  const reducedMotion =
+    window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  async function mountFallback() {
+    const { StudySpriteMascot } = await import(`./StudySpriteMascot.js${V}`);
+    if (!wrap.isConnected) return;
+    wrap.innerHTML = "";
+    wrap.appendChild(StudySpriteMascot({ state: "idle", size }));
+  }
+
+  if (reducedMotion) {
+    mountFallback();
+    return wrap;
+  }
+
+  (async () => {
+    let THREE;
+    let renderer;
+    try {
+      THREE = await loadThree();
+      const canvas = document.createElement("canvas");
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        alpha: true,
+        antialias: true,
+        powerPreference: "high-performance",
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(size, size);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+      wrap.appendChild(canvas);
+    } catch {
+      await mountFallback();
+      return;
+    }
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 20);
+    camera.position.set(0, 0.18, 4.35);
+
+    // Soft studio lighting matching the top-left glossy highlight
+    const hemi = new THREE.HemisphereLight(0xffffff, 0x7ab89a, 1.35);
+    scene.add(hemi);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.65);
+    keyLight.position.set(-2.4, 3.4, 3.2);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xd4f7e6, 0.85);
+    rimLight.position.set(2.8, 1.2, -2.2);
+    scene.add(rimLight);
+
+    const fillLight = new THREE.DirectionalLight(0xeefcf5, 0.45);
+    fillLight.position.set(0, -2.0, 2.5);
+    scene.add(fillLight);
+
+    // Ground contact shadow
+    const shadowTex = createShadowTexture(THREE);
+    const shadowGeo = new THREE.PlaneGeometry(2.15, 0.85);
+    const shadowMat = new THREE.MeshBasicMaterial({
+      map: shadowTex,
+      transparent: true,
+      depthWrite: false,
+    });
+    const shadowMesh = new THREE.Mesh(shadowGeo, shadowMat);
+    shadowMesh.rotation.x = -Math.PI / 2;
+    shadowMesh.position.set(0, -0.76, 0);
+    scene.add(shadowMesh);
+
+    // Chubby mochi LatheGeometry silhouette
+    const profilePts = [
+      new THREE.Vector2(0.0, 0.72),
+      new THREE.Vector2(0.28, 0.70),
+      new THREE.Vector2(0.58, 0.56),
+      new THREE.Vector2(0.84, 0.28),
+      new THREE.Vector2(0.98, -0.08),
+      new THREE.Vector2(0.93, -0.38),
+      new THREE.Vector2(0.70, -0.56),
+      new THREE.Vector2(0.34, -0.61),
+      new THREE.Vector2(0.0, -0.61),
+    ];
+    const curve = new THREE.SplineCurve(profilePts);
+    const bodyGeo = new THREE.LatheGeometry(curve.getPoints(48), 56);
+    const bodyMat = new THREE.MeshPhysicalMaterial({
+      color: 0xbdebd3,
+      emissive: 0x0b2217,
+      roughness: 0.22,
+      metalness: 0.0,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.14,
+      sheen: 0.6,
+      sheenColor: new THREE.Color(0xeafaf2),
+    });
+
+    const rig = new THREE.Group();
+    scene.add(rig);
+
+    const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+    rig.add(bodyMesh);
+
+    // Facial features group
+    const faceGroup = new THREE.Group();
+    rig.add(faceGroup);
+
+    const darkMat = new THREE.MeshPhysicalMaterial({
+      color: 0x161a17,
+      roughness: 0.18,
+      clearcoat: 0.9,
+    });
+    const whiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const blushMat = new THREE.MeshBasicMaterial({
+      color: 0xe8aba0,
+      transparent: true,
+      opacity: 0.82,
+    });
+
+    function buildEye(x) {
+      const eyeHolder = new THREE.Group();
+      eyeHolder.position.set(x, -0.02, 0.91);
+
+      const eyeBall = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 16), darkMat);
+      eyeBall.scale.set(0.078, 0.108, 0.055);
+      eyeHolder.add(eyeBall);
+
+      const catchLight = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 10), whiteMat);
+      catchLight.position.set(-0.024, 0.036, 0.048);
+      eyeHolder.add(catchLight);
+
+      return eyeHolder;
+    }
+
+    const leftEye = buildEye(-0.27);
+    const rightEye = buildEye(0.27);
+    faceGroup.add(leftEye, rightEye);
+
+    // Happy ^ ^ squint eyes
+    function buildHappyArc(x) {
+      const arcCurve = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(x - 0.09, -0.04, 0.92),
+        new THREE.Vector3(x, 0.06, 0.95),
+        new THREE.Vector3(x + 0.09, -0.04, 0.92)
+      );
+      return new THREE.Mesh(new THREE.TubeGeometry(arcCurve, 16, 0.024, 10, false), darkMat);
+    }
+    const happyLeft = buildHappyArc(-0.27);
+    const happyRight = buildHappyArc(0.27);
+    happyLeft.visible = false;
+    happyRight.visible = false;
+    faceGroup.add(happyLeft, happyRight);
+
+    // Soft blush cheeks
+    const cheekGeo = new THREE.SphereGeometry(1, 16, 12);
+    const leftCheek = new THREE.Mesh(cheekGeo, blushMat);
+    leftCheek.scale.set(0.11, 0.055, 0.035);
+    leftCheek.position.set(-0.46, -0.15, 0.85);
+    leftCheek.rotation.y = -0.32;
+
+    const rightCheek = new THREE.Mesh(cheekGeo, blushMat);
+    rightCheek.scale.set(0.11, 0.055, 0.035);
+    rightCheek.position.set(0.46, -0.15, 0.85);
+    rightCheek.rotation.y = 0.32;
+    faceGroup.add(leftCheek, rightCheek);
+
+    // Smile tube
+    const smileCurve = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(-0.11, -0.11, 0.92),
+      new THREE.Vector3(0, -0.21, 0.94),
+      new THREE.Vector3(0.11, -0.11, 0.92)
+    );
+    const smileMesh = new THREE.Mesh(
+      new THREE.TubeGeometry(smileCurve, 20, 0.022, 10, false),
+      darkMat
+    );
+    faceGroup.add(smileMesh);
+
+    // Pointer tracking
+    let targetLookX = 0;
+    let targetLookY = 0;
+    const onPointerMove = (e) => {
+      const rect = wrap.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      targetLookX = Math.max(-1, Math.min(1, (e.clientX - cx) / 360));
+      targetLookY = Math.max(-1, Math.min(1, (e.clientY - cy) / 360));
+    };
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+
+    // Choreographed state machine
+    let activeMove = null;
+    let moveStart = 0;
+    let moveDuration = 0.9;
+    let moveIdx = Math.floor(Math.random() * MOVES.length);
+    let nextMoveAt = performance.now() / 1000 + 1.6;
+    let nextBlinkAt = performance.now() / 1000 + 2.4;
+    let blinkStart = -1;
+    let clickCount = 0;
+
+    function startMove(name) {
+      activeMove = name;
+      moveStart = performance.now() / 1000;
+      moveDuration = name === "spin" ? 0.92 : name === "happy" ? 1.05 : 0.88;
+    }
+
+    wrap.addEventListener("click", () => {
+      clickCount += 1;
+      startMove(clickCount % 2 === 1 ? "spin" : "jump");
+    });
+
+    let rafId = 0;
+    const clockStart = performance.now() / 1000;
+
+    function animate() {
+      if (!wrap.isConnected) {
+        cleanup();
+        return;
+      }
+      rafId = requestAnimationFrame(animate);
+
+      const now = performance.now() / 1000;
+      const t = now - clockStart;
+
+      // Trigger next idle move periodically
+      if (!activeMove && now >= nextMoveAt) {
+        const move = MOVES[moveIdx % MOVES.length];
+        moveIdx += 1 + Math.floor(Math.random() * 2);
+        startMove(move);
+        nextMoveAt = now + 2.2 + Math.random() * 2.0;
+      }
+
+      // Base idle breathe
+      let posY = Math.sin(t * 2.6) * 0.04;
+      let scaleX = 1 - Math.sin(t * 2.6) * 0.025;
+      let scaleY = 1 + Math.sin(t * 2.6) * 0.03;
+      let scaleZ = scaleX;
+      let rotY = targetLookX * 0.28;
+      let rotX = targetLookY * 0.14;
+      let rotZ = Math.sin(t * 1.4) * 0.035 - targetLookX * 0.06;
+      let isHappy = false;
+      let winkRight = false;
+
+      if (activeMove) {
+        const p = Math.min(1, (now - moveStart) / moveDuration);
+        if (activeMove === "jump") {
+          if (p < 0.2) {
+            const k = p / 0.2;
+            posY -= k * 0.08;
+            scaleX = 1 + k * 0.14;
+            scaleZ = 1 + k * 0.14;
+            scaleY = 1 - k * 0.16;
+          } else if (p < 0.72) {
+            const k = (p - 0.2) / 0.52;
+            const arc = Math.sin(k * Math.PI);
+            posY += arc * 0.42;
+            scaleY = 1 + arc * 0.12;
+            scaleX = 1 - arc * 0.08;
+            scaleZ = scaleX;
+            rotZ += Math.sin(k * Math.PI * 2) * 0.1;
+          } else {
+            const k = 1 - (p - 0.72) / 0.28;
+            scaleX = 1 + k * 0.1;
+            scaleZ = 1 + k * 0.1;
+            scaleY = 1 - k * 0.11;
+          }
+        } else if (activeMove === "spin") {
+          const ease = 1 - Math.pow(1 - p, 3);
+          const arc = Math.sin(p * Math.PI);
+          posY += arc * 0.28;
+          rotY += ease * Math.PI * 2;
+          scaleY = 1 + arc * 0.08;
+          scaleX = 1 - arc * 0.05;
+          scaleZ = scaleX;
+        } else if (activeMove === "happy") {
+          isHappy = true;
+          const hop = Math.abs(Math.sin(p * Math.PI * 2));
+          posY += hop * 0.2;
+          scaleY = 1 + hop * 0.09;
+          scaleX = 1 - hop * 0.06;
+          scaleZ = scaleX;
+          rotZ += Math.sin(p * Math.PI * 2) * 0.08;
+        } else if (activeMove === "peek") {
+          const sway = Math.sin(p * Math.PI * 2);
+          rotY += sway * 0.42;
+          rotZ -= sway * 0.12;
+        } else if (activeMove === "wink") {
+          winkRight = p > 0.15 && p < 0.8;
+          rotZ += Math.sin(p * Math.PI) * 0.12;
+        }
+
+        if (p >= 1) {
+          activeMove = null;
+        }
+      }
+
+      // Natural blink
+      if (blinkStart < 0 && now >= nextBlinkAt) {
+        blinkStart = now;
+        nextBlinkAt = now + 2.8 + Math.random() * 2.2;
+      }
+      let eyeScaleY = 1;
+      if (blinkStart >= 0) {
+        const bp = (now - blinkStart) / 0.16;
+        if (bp >= 1) {
+          blinkStart = -1;
+        } else {
+          eyeScaleY = Math.max(0.08, 1 - Math.sin(bp * Math.PI));
+        }
+      }
+
+      leftEye.visible = !isHappy;
+      rightEye.visible = !isHappy;
+      happyLeft.visible = isHappy;
+      happyRight.visible = isHappy;
+      leftEye.scale.y = eyeScaleY;
+      rightEye.scale.y = winkRight ? 0.12 : eyeScaleY;
+
+      rig.position.y = posY;
+      rig.scale.set(scaleX, scaleY, scaleZ);
+      rig.rotation.x += (rotX - rig.rotation.x) * 0.18;
+      rig.rotation.y += (rotY - rig.rotation.y) * 0.18;
+      rig.rotation.z += (rotZ - rig.rotation.z) * 0.18;
+
+      // Ground shadow reacts to height
+      const shadowScale = Math.max(0.65, 1 - posY * 0.75);
+      shadowMesh.scale.set(shadowScale, shadowScale, 1);
+      shadowMat.opacity = Math.max(0.35, 1 - posY * 0.9);
+
+      renderer.render(scene, camera);
+    }
+
+    function cleanup() {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("pointermove", onPointerMove);
+      if (renderer) {
+        renderer.dispose();
+      }
+      bodyGeo.dispose();
+      bodyMat.dispose();
+      shadowGeo.dispose();
+      shadowMat.dispose();
+      shadowTex.dispose();
+    }
+
+    rafId = requestAnimationFrame(animate);
+  })();
+
+  return wrap;
+}

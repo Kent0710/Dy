@@ -219,7 +219,19 @@ body {
 }
 
 .ss-welcome-mascot {
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.ss-mascot-3d-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+}
+
+.ss-mascot-3d-wrap canvas {
+  display: block;
 }
 
 .ss-welcome-title {

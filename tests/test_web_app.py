@@ -80,6 +80,8 @@ def test_web_app_full_api_flow(tmp_path: Path) -> None:
     assert "no-store" in root_resp.headers.get("cache-control", "")
     assert "/static/js/app.js?v=" in root_resp.text
     assert client.get("/static/css/tokens.css").status_code == 200
+    assert client.get("/static/js/components/StudySpriteMascot3D.js").status_code == 200
+    assert client.get("/static/js/vendor/three.module.min.js").status_code == 200
     app_js_resp = client.get("/static/js/app.js")
     assert app_js_resp.status_code == 200
     assert "no-store" in app_js_resp.headers.get("cache-control", "")
@@ -137,7 +139,13 @@ def test_web_app_full_api_flow(tmp_path: Path) -> None:
 def test_strict_minimalist_design_constraints_audit() -> None:
     """Enforce zero emojis, icons, circle/pill radii, letter-spacing, and uppercase transforms."""
     files = list(STATIC_DIR.rglob("*"))
-    text_files = [f for f in files if f.is_file() and f.suffix in {".html", ".css", ".js"}]
+    text_files = [
+        f
+        for f in files
+        if f.is_file()
+        and f.suffix in {".html", ".css", ".js"}
+        and "vendor" not in f.parts
+    ]
     assert len(text_files) >= 8
 
     for path in text_files:

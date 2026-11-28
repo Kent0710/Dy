@@ -1,10 +1,10 @@
-/* Pure Chat-First view composing ChatMessage, ChatComposer, and StudySpriteMascot */
+/* Pure Chat-First view composing ChatMessage, ChatComposer, and 3D StudySpriteMascot3D */
 
 const V = new URL(import.meta.url).search;
-const [{ ChatComposer }, { ChatMessage }, { StudySpriteMascot }] = await Promise.all([
+const [{ ChatComposer }, { ChatMessage }, { StudySpriteMascot3D }] = await Promise.all([
   import(`./ChatComposer.js${V}`),
   import(`./ChatMessage.js${V}`),
-  import(`./StudySpriteMascot.js${V}`),
+  import(`./StudySpriteMascot3D.js${V}`),
 ]);
 
 const STARTER_PROMPTS = [
@@ -48,7 +48,7 @@ export function AgentChat({ messages, sending, streamingText, status, onSend }) 
     const mascotWrap = document.createElement("div");
     mascotWrap.className = "ss-welcome-mascot section-enter";
     mascotWrap.style.setProperty("--stagger", "0");
-    mascotWrap.appendChild(StudySpriteMascot({ state: "idle", size: 128 }));
+    mascotWrap.appendChild(StudySpriteMascot3D({ size: 148 }));
     empty.appendChild(mascotWrap);
 
     const heading = document.createElement("h1");
