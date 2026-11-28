@@ -310,9 +310,23 @@ body {
 
 .ss-turn-assistant {
   width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
   background: transparent;
   padding-left: var(--space-1);
   padding-right: var(--space-1);
+}
+
+.ss-assistant-avatar {
+  flex-shrink: 0;
+  padding-top: 2px;
+}
+
+.ss-assistant-content {
+  flex: 1;
+  min-width: 0;
+  padding-top: 8px;
 }
 
 .ss-chat-role {

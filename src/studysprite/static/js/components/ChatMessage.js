@@ -1,4 +1,4 @@
-/* Reusable single chat message turn component */
+/* Reusable single chat message turn component (side-by-side avatar on assistant replies) */
 
 const V = new URL(import.meta.url).search;
 const [{ renderMarkdown }, { StudySpriteMascot }, { StudySpriteMascot3D }] = await Promise.all([
@@ -21,41 +21,40 @@ export function ChatMessage({
       : "ss-turn ss-turn-assistant message-enter";
 
   if (role === "assistant") {
-    const header = document.createElement("div");
-    header.className = "ss-chat-role";
+    const avatarWrap = document.createElement("div");
+    avatarWrap.className = "ss-assistant-avatar";
 
     const mascotState = pending ? "thinking" : streaming ? "talking" : "idle";
     const mascotEl = use3d
-      ? StudySpriteMascot3D({ state: mascotState, size: 46 })
+      ? StudySpriteMascot3D({ state: mascotState, size: 44 })
       : StudySpriteMascot({ state: mascotState, size: 40 });
-    header.appendChild(mascotEl);
+    avatarWrap.appendChild(mascotEl);
+    turn.appendChild(avatarWrap);
+
+    const content = document.createElement("div");
+    content.className = "ss-assistant-content";
 
     if (pending) {
-      const thinking = document.createElement("span");
+      const thinking = document.createElement("div");
       thinking.className = "ss-thinking-text";
       thinking.innerHTML =
         `Thinking<span class="ss-thinking-dots"><span>.</span><span>.</span><span>.</span></span>`;
-      header.appendChild(thinking);
+      content.appendChild(thinking);
     }
 
-    turn.appendChild(header);
-  } else {
-    const label = document.createElement("div");
-    label.className = "ss-chat-role";
-    label.textContent = "You";
-    turn.appendChild(label);
-  }
-
-  if (!pending) {
     const body = document.createElement("div");
     body.className = streaming ? "ss-prose ss-streaming-body" : "ss-prose";
-    body.innerHTML = renderMarkdown(text);
-    turn.appendChild(body);
-  } else {
-    const body = document.createElement("div");
-    body.className = "ss-prose ss-streaming-body";
-    turn.appendChild(body);
+    if (!pending) {
+      body.innerHTML = renderMarkdown(text);
+    }
+    content.appendChild(body);
+    turn.appendChild(content);
+    return turn;
   }
 
+  const body = document.createElement("div");
+  body.className = "ss-prose";
+  body.innerHTML = renderMarkdown(text);
+  turn.appendChild(body);
   return turn;
 }
