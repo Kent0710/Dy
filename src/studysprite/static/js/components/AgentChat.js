@@ -79,9 +79,17 @@ export function AgentChat({ messages, sending, streamingText, status, onSend }) 
     const thread = document.createElement("div");
     thread.className = "ss-chat-thread page-enter";
 
-    for (const msg of messages) {
-      thread.appendChild(ChatMessage({ role: msg.role, text: msg.text }));
-    }
+    const lastAssistantIdx = messages.reduce(
+      (acc, m, idx) => (m.role === "assistant" ? idx : acc),
+      -1
+    );
+
+    messages.forEach((msg, idx) => {
+      const isLatest3d = !sending && idx === lastAssistantIdx;
+      thread.appendChild(
+        ChatMessage({ role: msg.role, text: msg.text, use3d: isLatest3d })
+      );
+    });
 
     if (sending) {
       const liveMsg = ChatMessage({
@@ -89,6 +97,7 @@ export function AgentChat({ messages, sending, streamingText, status, onSend }) 
         text: streamingText || "",
         pending: !streamingText,
         streaming: true,
+        use3d: true,
       });
       liveMsg.id = "ss-streaming-turn";
       thread.appendChild(liveMsg);

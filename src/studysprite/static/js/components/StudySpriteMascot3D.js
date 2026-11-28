@@ -26,9 +26,10 @@ function createShadowTexture(THREE) {
 
 const MOVES = ["jump", "happy", "peek", "wink", "jump", "happy"];
 
-export function StudySpriteMascot3D({ size = 148 } = {}) {
+export function StudySpriteMascot3D({ state = "idle", size = 148 } = {}) {
   const wrap = document.createElement("div");
   wrap.className = "ss-mascot-3d-wrap";
+  wrap.dataset.state = state;
   wrap.style.width = `${size}px`;
   wrap.style.height = `${size}px`;
   wrap.setAttribute("role", "img");
@@ -269,25 +270,37 @@ export function StudySpriteMascot3D({ size = 148 } = {}) {
       prevNow = now;
       const t = now - clockStart;
 
-      // Trigger next idle move frequently so it feels energetic and alive
+      const currentState = wrap.dataset.state || "idle";
+
+      // Trigger next move frequently across idle/thinking/talking for rich variety
       if (!activeMove && now >= nextMoveAt) {
-        const move = MOVES[moveIdx % MOVES.length];
+        const pool =
+          currentState === "thinking"
+            ? ["peek", "jump", "peek", "wink"]
+            : currentState === "talking"
+              ? ["happy", "jump", "peek", "happy"]
+              : MOVES;
+        const move = pool[moveIdx % pool.length];
         moveIdx += 1 + Math.floor(Math.random() * 2);
         startMove(move);
-        nextMoveAt = now + 0.95 + Math.random() * 0.95;
+        nextMoveAt =
+          currentState === "idle"
+            ? now + 0.95 + Math.random() * 0.95
+            : now + 0.65 + Math.random() * 0.6;
       }
 
-      // Upbeat, springy idle bounce (double-beat pulse feels alert & energetic)
-      const beat = Math.abs(Math.sin(t * 4.2));
-      const sway = Math.sin(t * 2.4);
-      let posY = beat * 0.065;
+      // Upbeat, springy baseline cadence adapted to state
+      const speed = currentState === "thinking" ? 5.2 : currentState === "talking" ? 5.8 : 4.2;
+      const beat = Math.abs(Math.sin(t * speed));
+      const sway = Math.sin(t * 2.6);
+      let posY = beat * (currentState === "idle" ? 0.065 : 0.09);
       let scaleX = 1 - (beat - 0.4) * 0.055;
       let scaleY = 1 + (beat - 0.4) * 0.07;
       let scaleZ = scaleX;
-      let rotY = targetLookX * 0.32 + sway * 0.08;
+      let rotY = targetLookX * 0.32 + sway * (currentState === "thinking" ? 0.22 : 0.08);
       let rotX = targetLookY * 0.16;
-      let rotZ = sway * 0.055 - targetLookX * 0.07;
-      let isHappy = false;
+      let rotZ = sway * 0.06 - targetLookX * 0.07;
+      let isHappy = currentState === "talking" && Math.sin(t * 7.5) > 0.2;
       let winkRight = false;
 
       if (activeMove) {

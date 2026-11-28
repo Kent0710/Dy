@@ -1,43 +1,61 @@
-/* Reusable single chat message turn component with living mascot & Thinking micro-animation */
+/* Reusable single chat message turn component */
 
 const V = new URL(import.meta.url).search;
-const [{ renderMarkdown }, { StudySpriteMascot }] = await Promise.all([
+const [{ renderMarkdown }, { StudySpriteMascot }, { StudySpriteMascot3D }] = await Promise.all([
   import(`../markdown.js${V}`),
   import(`./StudySpriteMascot.js${V}`),
+  import(`./StudySpriteMascot3D.js${V}`),
 ]);
 
-export function ChatMessage({ role, text, pending = false, streaming = false }) {
+export function ChatMessage({
+  role,
+  text,
+  pending = false,
+  streaming = false,
+  use3d = false,
+}) {
   const turn = document.createElement("article");
   turn.className =
     role === "user"
       ? "ss-turn ss-turn-user message-enter"
       : "ss-turn ss-turn-assistant message-enter";
 
-  const label = document.createElement("div");
-  label.className = "ss-chat-role";
-
   if (role === "assistant") {
-    const mascotState = pending ? "thinking" : streaming ? "talking" : "idle";
-    label.appendChild(StudySpriteMascot({ state: mascotState, size: 38 }));
-    const name = document.createElement("span");
-    name.textContent = "StudySprite";
-    label.appendChild(name);
-  } else {
-    label.textContent = "You";
-  }
-  turn.appendChild(label);
+    const header = document.createElement("div");
+    header.className = "ss-chat-role";
 
-  const body = document.createElement("div");
-  body.className = streaming ? "ss-prose ss-streaming-body" : "ss-prose";
-  if (pending) {
-    body.innerHTML =
-      `<span class="ss-thinking-text">Thinking` +
-      `<span class="ss-thinking-dots"><span>.</span><span>.</span><span>.</span></span>` +
-      `</span>`;
+    const mascotState = pending ? "thinking" : streaming ? "talking" : "idle";
+    const mascotEl = use3d
+      ? StudySpriteMascot3D({ state: mascotState, size: 46 })
+      : StudySpriteMascot({ state: mascotState, size: 40 });
+    header.appendChild(mascotEl);
+
+    if (pending) {
+      const thinking = document.createElement("span");
+      thinking.className = "ss-thinking-text";
+      thinking.innerHTML =
+        `Thinking<span class="ss-thinking-dots"><span>.</span><span>.</span><span>.</span></span>`;
+      header.appendChild(thinking);
+    }
+
+    turn.appendChild(header);
   } else {
-    body.innerHTML = renderMarkdown(text);
+    const label = document.createElement("div");
+    label.className = "ss-chat-role";
+    label.textContent = "You";
+    turn.appendChild(label);
   }
-  turn.appendChild(body);
+
+  if (!pending) {
+    const body = document.createElement("div");
+    body.className = streaming ? "ss-prose ss-streaming-body" : "ss-prose";
+    body.innerHTML = renderMarkdown(text);
+    turn.appendChild(body);
+  } else {
+    const body = document.createElement("div");
+    body.className = "ss-prose ss-streaming-body";
+    turn.appendChild(body);
+  }
 
   return turn;
 }
