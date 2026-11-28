@@ -1,6 +1,8 @@
-/* StudySprite Design System Tokens — Notion x Apple Minimalism */
+/* StudySprite Design System Tokens — Notion x Apple Minimalism (Light & Dark) */
 
 :root {
+  color-scheme: light dark;
+
   /* Surfaces */
   --bg-canvas: #ffffff;
   --bg-subtle: #fbfbfa;
@@ -14,11 +16,17 @@
   --ink-tertiary: #98989d;
   --ink-inverse: #ffffff;
 
-  /* Borders */
+  /* Primary Action */
+  --btn-primary-bg: #191919;
+  --btn-primary-hover: #2f2f2f;
+  --btn-primary-ink: #ffffff;
+
+  /* Borders & Shadows */
   --border-hairline: rgba(0, 0, 0, 0.08);
   --border-strong: rgba(0, 0, 0, 0.16);
+  --shadow-focus: 0 2px 12px rgba(0, 0, 0, 0.05);
 
-  /* Semantic Text Tones (typographic only — no badges or dots) */
+  /* Semantic Text Tones */
   --tone-critical: #9e2a2b;
   --tone-high: #8a4b08;
   --tone-ok: #1f5c3a;
@@ -59,4 +67,56 @@
   /* Layout */
   --sidebar-width: 232px;
   --content-max: 820px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg-canvas: #191919;
+    --bg-subtle: #202020;
+    --bg-elevated: #262626;
+    --bg-hover: #2c2c2c;
+    --bg-active: #323232;
+
+    --ink-primary: #ebebea;
+    --ink-secondary: #9b9ba0;
+    --ink-tertiary: #6e6e73;
+    --ink-inverse: #191919;
+
+    --btn-primary-bg: #ebebea;
+    --btn-primary-hover: #d4d4d2;
+    --btn-primary-ink: #191919;
+
+    --border-hairline: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.18);
+    --shadow-focus: 0 2px 14px rgba(0, 0, 0, 0.35);
+
+    --tone-critical: #e06c75;
+    --tone-high: #d19a66;
+    --tone-ok: #7ec699;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg-canvas: #191919;
+  --bg-subtle: #202020;
+  --bg-elevated: #262626;
+  --bg-hover: #2c2c2c;
+  --bg-active: #323232;
+
+  --ink-primary: #ebebea;
+  --ink-secondary: #9b9ba0;
+  --ink-tertiary: #6e6e73;
+  --ink-inverse: #191919;
+
+  --btn-primary-bg: #ebebea;
+  --btn-primary-hover: #d4d4d2;
+  --btn-primary-ink: #191919;
+
+  --border-hairline: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --shadow-focus: 0 2px 14px rgba(0, 0, 0, 0.35);
+
+  --tone-critical: #e06c75;
+  --tone-high: #d19a66;
+  --tone-ok: #7ec699;
 }

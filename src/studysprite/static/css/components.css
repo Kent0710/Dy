@@ -177,14 +177,14 @@ body {
 }
 
 .ss-btn-primary {
-  background: var(--ink-primary);
-  color: var(--ink-inverse);
-  border-color: var(--ink-primary);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
+  border-color: var(--btn-primary-bg);
 }
 
 .ss-btn-primary:hover:not(:disabled) {
-  background: #2f2f2f;
-  border-color: #2f2f2f;
+  background: var(--btn-primary-hover);
+  border-color: var(--btn-primary-hover);
 }
 
 /* Main Chat Surface */
@@ -382,7 +382,7 @@ body {
 
 .ss-composer-box:focus-within {
   border-color: var(--ink-primary);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow-focus);
 }
 
 .ss-composer-input {
