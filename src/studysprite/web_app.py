@@ -1,0 +1,300 @@
+"""Minimalist Starlette web application & JSON API for StudySprite.
+
+Designed to run locally (`studysprite web`) or as a wake-on-request Fly.io
+Sprite Service on port 8080 (`https://<sprite>-<org>.sprites.app`).
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from typing import Any
+
+from starlette.applications import Starlette
+from starlette.requests import Request
+from starlette.responses import FileResponse, JSONResponse, Response
+from starlette.routing import Mount, Route
+from starlette.staticfiles import StaticFiles
+
+from studysprite.canvas_client import CanvasClient
+from studysprite.config import Settings, find_exposed_secret_vars
+from studysprite.gemini_client import GeminiClient
+from studysprite.models import Assignment, TriageItem
+from studysprite.scaffolder import scaffold_assignment_workspace, slugify
+from studysprite.storage import StudyStorage
+from studysprite.triage import enrich_with_gemini_plans, triage_assignments
+
+STATIC_DIR = Path(__file__).parent / "static"
+
+
+def _resolve_settings(override: Settings | None) -> Settings:
+    return override if override is not None else Settings.from_env()
+
+
+def _check_access_key(request: Request) -> JSONResponse | None:
+    expected = os.environ.get("STUDYSPRITE_WEB_ACCESS_KEY", "").strip()
+    if not expected:
+        return None
+    provided = (
+        request.headers.get("x-studysprite-key", "").strip()
+        or request.cookies.get("studysprite_key", "").strip()
+    )
+    if provided != expected:
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+    return None
+
+
+def _serialize_triage_item(item: TriageItem, courses_dir: Path) -> dict[str, Any]:
+    course_slug = slugify(item.assignment.course_name or f"course-{item.assignment.course_id}")
+    assignment_slug = slugify(item.assignment.name)
+    folder = courses_dir / course_slug / assignment_slug
+    return {
+        "assignment": item.assignment.model_dump(mode="json"),
+        "course_score": item.course_score,
+        "priority_score": item.priority_score,
+        "urgency_label": item.urgency_label,
+        "hours_until_due": item.hours_until_due,
+        "study_plan": item.study_plan,
+        "course_slug": course_slug,
+        "assignment_slug": assignment_slug,
+        "has_workspace": (folder / "BRIEF.md").exists(),
+    }
+
+
+def _safe_workspace_dir(courses_dir: Path, course_slug: str, assignment_slug: str) -> Path | None:
+    base = courses_dir.resolve()
+    candidate = (base / course_slug / assignment_slug).resolve()
+    try:
+        candidate.relative_to(base)
+    except ValueError:
+        return None
+    return candidate
+
+
+def create_app(settings_override: Settings | None = None) -> Starlette:
+    """Create the StudySprite Starlette ASGI application."""
+
+    async def index(_request: Request) -> Response:
+        return FileResponse(STATIC_DIR / "index.html")
+
+    async def api_status(request: Request) -> JSONResponse:
+        if denied := _check_access_key(request):
+            return denied
+        settings = _resolve_settings(settings_override)
+        storage = StudyStorage(settings.db_path)
+        courses = storage.get_courses()
+        assignments = storage.get_assignments(include_submitted=True)
+        unsubmitted = [a for a in assignments if not a.has_submitted]
+        exposed = find_exposed_secret_vars()
+
+        return JSONResponse(
+            {
+                "canvas_base_url": settings.canvas_base_url,
+                "canvas_gateway_mode": settings.canvas_uses_gateway,
+                "gemini_base_url": settings.gemini_base_url,
+                "gemini_gateway_mode": settings.gemini_uses_gateway,
+                "gemini_model": settings.gemini_model,
+                "workspace_dir": str(settings.workspace_dir),
+                "exposed_secret_vars": exposed,
+                "zero_secrets_clean": len(exposed) == 0,
+                "counts": {
+                    "courses": len(courses),
+                    "assignments_total": len(assignments),
+                    "assignments_pending": len(unsubmitted),
+                },
+            }
+        )
+
+    async def api_triage(request: Request) -> JSONResponse:
+        if denied := _check_access_key(request):
+            return denied
+        settings = _resolve_settings(settings_override)
+        storage = StudyStorage(settings.db_path)
+        courses = storage.get_courses()
+        assignments = storage.get_assignments(include_submitted=False)
+        ranked = triage_assignments(assignments, courses, limit=25)
+        return JSONResponse(
+            {
+                "courses": [c.model_dump() for c in courses],
+                "items": [_serialize_triage_item(i, settings.courses_dir) for i in ranked],
+            }
+        )
+
+    async def api_sync(request: Request) -> JSONResponse:
+        if denied := _check_access_key(request):
+            return denied
+        settings = _resolve_settings(settings_override)
+        storage = StudyStorage(settings.db_path)
+        try:
+            with CanvasClient(settings) as canvas:
+                courses = canvas.list_active_courses()
+                assignments: list[Assignment] = []
+                for course in courses:
+                    assignments.extend(
+                        canvas.list_course_assignments(course.id, course_name=course.name)
+                    )
+                announcements = canvas.list_announcements([c.id for c in courses])
+            storage.save_sync_snapshot(courses, assignments, announcements)
+        except Exception as exc:
+            return JSONResponse({"error": str(exc)}, status_code=502)
+
+        return JSONResponse(
+            {
+                "synced": {
+                    "courses": len(courses),
+                    "assignments": len(assignments),
+                    "announcements": len(announcements),
+                }
+            }
+        )
+
+    async def api_scaffold(request: Request) -> JSONResponse:
+        if denied := _check_access_key(request):
+            return denied
+        settings = _resolve_settings(settings_override)
+        storage = StudyStorage(settings.db_path)
+        assignment_id = int(request.path_params["assignment_id"])
+        courses = storage.get_courses()
+        assignments = storage.get_assignments(include_submitted=True)
+        ranked = triage_assignments(assignments, courses, limit=200)
+
+        target = next((i for i in ranked if i.assignment.id == assignment_id), None)
+        if target is None:
+            return JSONResponse({"error": "Assignment not found in local cache."}, status_code=404)
+
+        use_llm = request.query_params.get("llm", "1") != "0"
+        if use_llm:
+            with GeminiClient(settings) as gemini:
+                if gemini.is_configured():
+                    target = enrich_with_gemini_plans([target], gemini, top_n=1)[0]
+
+        folder = scaffold_assignment_workspace(settings.courses_dir, target)
+        brief_md = (folder / "BRIEF.md").read_text(encoding="utf-8")
+        notes_md = (folder / "NOTES.md").read_text(encoding="utf-8")
+        serialized = _serialize_triage_item(target, settings.courses_dir)
+        return JSONResponse(
+            {
+                "item": serialized,
+                "brief_md": brief_md,
+                "notes_md": notes_md,
+            }
+        )
+
+    async def api_get_workspace(request: Request) -> JSONResponse:
+        if denied := _check_access_key(request):
+            return denied
+        settings = _resolve_settings(settings_override)
+        course_slug = request.path_params["course_slug"]
+        assignment_slug = request.path_params["assignment_slug"]
+        folder = _safe_workspace_dir(settings.courses_dir, course_slug, assignment_slug)
+        if folder is None or not (folder / "BRIEF.md").exists():
+            return JSONResponse({"error": "Workspace not found."}, status_code=404)
+
+        brief_md = (folder / "BRIEF.md").read_text(encoding="utf-8")
+        notes_path = folder / "NOTES.md"
+        notes_md = notes_path.read_text(encoding="utf-8") if notes_path.exists() else ""
+        return JSONResponse(
+            {
+                "course_slug": course_slug,
+                "assignment_slug": assignment_slug,
+                "brief_md": brief_md,
+                "notes_md": notes_md,
+            }
+        )
+
+    async def api_save_notes(request: Request) -> JSONResponse:
+        if denied := _check_access_key(request):
+            return denied
+        settings = _resolve_settings(settings_override)
+        course_slug = request.path_params["course_slug"]
+        assignment_slug = request.path_params["assignment_slug"]
+        folder = _safe_workspace_dir(settings.courses_dir, course_slug, assignment_slug)
+        if folder is None or not folder.exists():
+            return JSONResponse({"error": "Workspace not found."}, status_code=404)
+
+        payload = await request.json()
+        notes_md = str(payload.get("notes_md", ""))
+        (folder / "NOTES.md").write_text(notes_md, encoding="utf-8")
+        return JSONResponse({"saved": True, "bytes": len(notes_md.encode("utf-8"))})
+
+    async def api_chat(request: Request) -> JSONResponse:
+        if denied := _check_access_key(request):
+            return denied
+        settings = _resolve_settings(settings_override)
+        storage = StudyStorage(settings.db_path)
+        payload = await request.json()
+        message = str(payload.get("message", "")).strip()
+        if not message:
+            return JSONResponse({"error": "Message cannot be empty."}, status_code=400)
+
+        matches = storage.search_notes(message, limit=5)
+        courses = storage.get_courses()
+        upcoming = triage_assignments(
+            storage.get_assignments(include_submitted=False), courses, limit=5
+        )
+
+        context_parts: list[str] = []
+        if courses:
+            context_parts.append(
+                "Courses: " + ", ".join(f"{c.name} (score: {c.current_score})" for c in courses)
+            )
+        if upcoming:
+            context_parts.append(
+                "Top pending assignments:\n"
+                + "\n".join(
+                    f"- {u.assignment.name} ({u.assignment.course_name}, {u.urgency_label}, "
+                    f"pts={u.assignment.points_possible}, due={u.assignment.due_at})"
+                    for u in upcoming
+                )
+            )
+        if matches:
+            context_parts.append(
+                "Relevant Canvas notes:\n"
+                + "\n".join(
+                    f"- [{m['kind']}] ({m['course_name']}) {m['title']}: {m['excerpt']}"
+                    for m in matches
+                )
+            )
+
+        context_text = "\n\n".join(context_parts) or "No Canvas data synced yet."
+
+        with GeminiClient(settings) as gemini:
+            if not gemini.is_configured():
+                return JSONResponse(
+                    {
+                        "reply": (
+                            "Gemini is not configured in this environment. "
+                            "Local Canvas summary:\n\n" + context_text
+                        ),
+                        "sources": matches,
+                    }
+                )
+            try:
+                reply = gemini.generate_text(
+                    prompt=f"Canvas Context:\n{context_text}\n\nUser Question:\n{message}",
+                    system_instruction=(
+                        "You are StudySprite, a concise, calm academic assistant. "
+                        "Use clean Markdown structure. Never use emojis."
+                    ),
+                )
+            except Exception as exc:
+                return JSONResponse({"error": f"Gemini request failed: {exc}"}, status_code=502)
+
+        return JSONResponse({"reply": reply, "sources": matches})
+
+    routes = [
+        Route("/", index, methods=["GET"]),
+        Route("/api/status", api_status, methods=["GET"]),
+        Route("/api/triage", api_triage, methods=["GET"]),
+        Route("/api/sync", api_sync, methods=["POST"]),
+        Route("/api/scaffold/{assignment_id:int}", api_scaffold, methods=["POST"]),
+        Route("/api/workspace/{course_slug}/{assignment_slug}", api_get_workspace, methods=["GET"]),
+        Route(
+            "/api/workspace/{course_slug}/{assignment_slug}/notes",
+            api_save_notes,
+            methods=["PUT"],
+        ),
+        Route("/api/chat", api_chat, methods=["POST"]),
+        Mount("/static", app=StaticFiles(directory=str(STATIC_DIR)), name="static"),
+    ]
+    return Starlette(routes=routes)

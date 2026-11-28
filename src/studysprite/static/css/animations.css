@@ -1,0 +1,62 @@
+/* Motion System — Page & Section Entrances + Micro-Animations */
+
+@keyframes ss-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ss-section-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ss-message-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-enter {
+  animation: ss-page-enter var(--dur-enter) var(--ease-out-expo) both;
+}
+
+.section-enter {
+  opacity: 0;
+  animation: ss-section-enter var(--dur-enter) var(--ease-out-expo) both;
+  animation-delay: calc(var(--stagger, 0) * 60ms);
+}
+
+.message-enter {
+  animation: ss-message-enter 280ms var(--ease-out-expo) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter,
+  .section-enter,
+  .message-enter {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}

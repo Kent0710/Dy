@@ -106,7 +106,8 @@ def enrich_with_gemini_plans(
     system_prompt = (
         "You are StudySprite, an academic executive assistant. "
         "Create concise, actionable Markdown study plans and deliverable checklists. "
-        "Do not write full graded homework answers; focus on planning, structure, and milestones."
+        "Do not write full graded homework answers; focus on planning, structure, and milestones. "
+        "Never use emojis."
     )
 
     for idx, item in enumerate(items):

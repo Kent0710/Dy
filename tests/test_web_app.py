@@ -1,0 +1,124 @@
+"""Tests for StudySprite Starlette web app, JSON API, and strict design constraints."""
+
+from __future__ import annotations
+
+import re
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import httpx
+import respx
+from starlette.testclient import TestClient
+
+from studysprite.config import Settings
+from studysprite.models import Announcement, Assignment, Course
+from studysprite.storage import StudyStorage
+from studysprite.web_app import STATIC_DIR, create_app
+
+# Broad Unicode emoji range check
+_EMOJI_RE = re.compile(
+    "["
+    "\U0001F300-\U0001F9FF"
+    "\U0001FA00-\U0001FAFF"
+    "\U00002600-\U000027BF"
+    "]+"
+)
+
+
+def _seed_storage(tmp_path: Path) -> Settings:
+    settings = Settings(
+        canvas_base_url="https://api.sprites.dev/v1/gateway/custom/c1/api/v1",
+        gemini_base_url="https://api.sprites.dev/v1/gateway/gemini/g1/v1beta",
+        gemini_model="gemini-3.8-flash",
+        workspace_dir=tmp_path,
+    )
+    storage = StudyStorage(settings.db_path)
+    now = datetime.now(timezone.utc)
+    storage.save_sync_snapshot(
+        courses=[Course(id=1, name="CS 301 Distributed Systems", current_score=82.0)],
+        assignments=[
+            Assignment(
+                id=101,
+                course_id=1,
+                course_name="CS 301 Distributed Systems",
+                name="Lab 4: Raft",
+                description_text="Implement heartbeat RPCs in Python.",
+                due_at=now + timedelta(hours=16),
+                points_possible=100.0,
+            )
+        ],
+        announcements=[
+            Announcement(
+                id=501,
+                course_id=1,
+                title="Late Policy",
+                message_text="Late submissions lose 10 percent per day.",
+                posted_at=now,
+            )
+        ],
+    )
+    return settings
+
+
+@respx.mock
+def test_web_app_full_api_flow(tmp_path: Path) -> None:
+    settings = _seed_storage(tmp_path)
+    respx.post(
+        "https://api.sprites.dev/v1/gateway/gemini/g1/v1beta/models/gemini-3.8-flash:generateContent"
+    ).mock(
+        return_value=httpx.Response(
+            200,
+            json={"candidates": [{"content": {"parts": [{"text": "Focus on Lab 4 first."}]}}]},
+        )
+    )
+
+    client = TestClient(create_app(settings_override=settings))
+
+    # 1. HTML shell & static assets
+    assert client.get("/").status_code == 200
+    assert client.get("/static/css/tokens.css").status_code == 200
+    assert client.get("/static/js/app.js").status_code == 200
+
+    # 2. Status & triage
+    status = client.get("/api/status").json()
+    assert status["counts"]["courses"] == 1
+    assert status["counts"]["assignments_pending"] == 1
+
+    triage = client.get("/api/triage").json()
+    assert len(triage["items"]) == 1
+    assert triage["items"][0]["assignment"]["id"] == 101
+
+    # 3. Scaffold workspace & persist NOTES.md edits
+    scaf = client.post("/api/scaffold/101?llm=1")
+    assert scaf.status_code == 200
+    body = scaf.json()
+    assert "Focus on Lab 4 first." in body["brief_md"]
+
+    c_slug = body["item"]["course_slug"]
+    a_slug = body["item"]["assignment_slug"]
+    save = client.put(
+        f"/api/workspace/{c_slug}/{a_slug}/notes",
+        json={"notes_md": "# My Notes\nCheck heartbeat timeout."},
+    )
+    assert save.status_code == 200
+    ws = client.get(f"/api/workspace/{c_slug}/{a_slug}").json()
+    assert "Check heartbeat timeout." in ws["notes_md"]
+
+    # 4. Conversational chat endpoint
+    chat = client.post("/api/chat", json={"message": "What is the late policy?"})
+    assert chat.status_code == 200
+    assert chat.json()["reply"] == "Focus on Lab 4 first."
+
+
+def test_strict_minimalist_design_constraints_audit() -> None:
+    """Enforce zero emojis, zero SVG icons, and zero circle/pill border-radii in static UI."""
+    files = list(STATIC_DIR.rglob("*"))
+    text_files = [f for f in files if f.is_file() and f.suffix in {".html", ".css", ".js"}]
+    assert len(text_files) >= 10
+
+    for path in text_files:
+        content = path.read_text(encoding="utf-8")
+        assert not _EMOJI_RE.search(content), f"Emoji found in {path}"
+        assert "<svg" not in content.lower(), f"SVG icon found in {path}"
+        assert "border-radius: 50%" not in content.lower(), f"Circle radius found in {path}"
+        assert "border-radius: 999" not in content.lower(), f"Pill radius found in {path}"

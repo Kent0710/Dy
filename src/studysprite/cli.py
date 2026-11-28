@@ -268,3 +268,17 @@ def mcp() -> None:
     from studysprite.mcp_server import run_mcp_server
 
     run_mcp_server()
+
+
+@app.command()
+def web(
+    host: str = typer.Option("127.0.0.1", "--host", help="Bind address (0.0.0.0 on Sprite)."),
+    port: int = typer.Option(8080, "--port", help="HTTP port (Fly.io Sprite default: 8080)."),
+) -> None:
+    """Start the minimalist StudySprite web interface."""
+    import uvicorn
+
+    from studysprite.web_app import create_app
+
+    console.print(f"StudySprite Web running at http://{host}:{port}")
+    uvicorn.run(create_app(), host=host, port=port, log_level="info")

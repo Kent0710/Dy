@@ -44,5 +44,17 @@ EOF"
 echo "==> Running strict zero-secret doctor check inside Sprite..."
 sprite exec -s "${SPRITE_NAME}" -- sh -c 'source /app/sprite-env.sh && studysprite doctor --strict-sprite'
 
-echo "==> Done! Run live sync & triage with:"
+echo "==> Registering wake-on-request Sprite Service on port 8080..."
+sprite exec -s "${SPRITE_NAME}" -- sh -c "cat <<'EOF' > /app/run-web.sh
+#!/usr/bin/env sh
+set -e
+. /app/sprite-env.sh
+exec studysprite web --host 0.0.0.0 --port 8080
+EOF
+chmod +x /app/run-web.sh"
+sprite exec -s "${SPRITE_NAME}" -- sh -c "command -v sprite-env >/dev/null 2>&1 && sprite-env services create studysprite-web --cmd /app/run-web.sh --http-port 8080 || echo 'Note: register /app/run-web.sh via sprite-env services create if needed.'"
+
+echo "==> Done! Your Sprite URL (wakes on request, sleeps when idle):"
+sprite url -s "${SPRITE_NAME}" 2>/dev/null || sprite info -s "${SPRITE_NAME}" 2>/dev/null || true
+echo "==> Or run CLI sync & triage:"
 echo "    sprite exec -s ${SPRITE_NAME} -- sh -c 'source /app/sprite-env.sh && studysprite sync && studysprite triage --scaffold'"
