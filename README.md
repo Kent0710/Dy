@@ -1,59 +1,68 @@
-# StudySprite — Personal Canvas LMS Agent on Fly.io Sprites
+# Dy
 
-Built for **Fly.io Hacksgiving 2026** (Nov 23–29, 2026).
+Dy is a personal Canvas LMS assistant built for Fly.io Hacksgiving 2026. The agent runs on a Fly.io Sprite and stores zero secret keys inside the server. It connects to Canvas LMS and Google Gemini through Fly.io Sprites Connectors.
 
-**StudySprite** is a chat-first personal academic agent that lives on a **Fly.io Sprite** (hardware-isolated Linux microVM), connects to **Canvas LMS** and **Google Gemini (`gemma-4-31b-it`)** exclusively through **Sprites Connectors** (`https://api.sprites.dev/v1/gateway/...`), persists conversations and course indexes in local **SQLite + FTS5**, and executes real actions on the Sprite's disk (triage, `/workspace/courses/.../BRIEF.md` scaffolding, and `NOTES.md` updates) — with **zero API keys stored inside the Sprite**.
+## How It Works
 
----
+The application runs inside one Fly.io Sprite that sleeps automatically when idle. All requests to Canvas LMS and Gemini pass through the Fly.io Sprites gateway. The gateway attaches access tokens outside the server so no raw keys stay on disk.
 
-## Highlights
+Dy indexes courses, announcements, and assignments in a local SQLite database for fast search. Users can view courses, sort tasks by due date, drag items across status columns, or chat with the agent. The agent also creates structured workspace folders and briefing notes for each assignment.
 
-- **Zero-Secret Gateway Architecture:** Both Canvas PAT and Google Gemini API keys live only in Fly.io organization-level **Sprites Connectors**. `studysprite doctor --strict-sprite` verifies zero raw secrets exist in the Sprite environment.
-- **Chat-First Minimalist Web UI (`studysprite web`):**
-  - Real-time SSE streaming with a live agent flow outline (*Searching local Canvas context → Reasoning → Running tools → Drafting response*).
-  - Interactive **3D WebGL mascot** (vendored Three.js, renders on the browser GPU at \$0.00 Sprite CPU cost) + Dark/Light mode.
-  - Cross-device **SQLite chat persistence** (`/workspace/studysprite.db`) via wake-on-request Sprite Service (`https://<sprite>-<org>.sprites.app`).
-- **Gemini Function Calling Tools (`agent_tools.py`):** `sync_canvas`, `triage_upcoming`, `scaffold_workspace`, `read_workspace`, `append_note`, and `search_notes`.
-- **CLI & MCP Server:** Full `studysprite` CLI (`doctor`, `sync`, `triage`, `ask`, `web`, `mcp`) plus a `mcp>=2` stdio server for Sprite coding agents.
+## Quick Start
 
----
-
-## Quick Start (Local Offline Dry-Run — \$0.00)
+Install dependencies and run the test suite locally.
 
 ```bash
 uv sync
 uv run pytest -v
-
-# Seed sample courses and start the chat-first web UI
-uv run studysprite demo-seed
-uv run studysprite web
 ```
 
----
+Seed sample offline data or start the local web server.
 
-## Deploying to a Fly.io Sprite (Zero Secrets Inside the Sprite)
+```bash
+uv run studysprite demo-seed
+uv run studysprite web --port 8089
+```
 
-1. **Install & log in to `sprite` CLI:**
-   ```bash
-   curl -fsSL https://sprites.dev/install.sh | bash
-   sprite login
-   sprite create studysprite
-   sprite use studysprite
-   ```
-2. **Add 2 Sprites Connectors** in your Fly.io Dashboard (**Sprites → Connectors**) and grant `studysprite` access:
-   - **Custom API Connector** → Base URL: `https://<your-school>.instructure.com`, Header: `Authorization: Bearer <your_canvas_pat>`
-   - **Google Gemini Connector** → Your Google Gemini API key
-3. **Deploy with zero raw secrets:**
-   ```bash
-   chmod +x scripts/deploy-sprite.sh
-   SPRITE_NAME=studysprite \
-   CANVAS_GATEWAY_URL="https://api.sprites.dev/v1/gateway/custom/<canvas_conn_id>/api/v1" \
-   GEMINI_GATEWAY_URL="https://api.sprites.dev/v1/gateway/gemini/<gemini_conn_id>/v1beta" \
-   ./scripts/deploy-sprite.sh
-   ```
-4. **Open your wake-on-request Sprite URL** (`sprite url -s studysprite`) from any phone or laptop.
+## Live Canvas Testing
 
----
+Set temporary environment variables in the shell before running live commands. Never commit real tokens to the repository.
 
-## License
-MIT — see [LICENSE](./LICENSE).
+```bash
+export STUDYSPRITE_CANVAS_BASE_URL="https://<your-school>.instructure.com/api/v1"
+export STUDYSPRITE_GEMINI_BASE_URL="https://generativelanguage.googleapis.com/v1beta"
+export CANVAS_DEV_TOKEN="<your_canvas_token>"
+export GEMINI_DEV_API_KEY="<your_gemini_api_key>"
+
+uv run studysprite sync
+uv run studysprite web --port 8089
+```
+
+## Deploy to a Fly.io Sprite
+
+Create one Sprite and configure two Sprites Connectors in the Fly.io dashboard: one Custom API Connector for Canvas LMS and one Google Gemini Connector. Deploy the application without storing raw secrets inside the Sprite.
+
+```bash
+sprite create studysprite
+sprite use studysprite
+
+chmod +x scripts/deploy-sprite.sh
+SPRITE_NAME=studysprite \
+CANVAS_GATEWAY_URL="https://api.sprites.dev/v1/gateway/custom/<canvas_conn_id>/api/v1" \
+GEMINI_GATEWAY_URL="https://api.sprites.dev/v1/gateway/gemini/<gemini_conn_id>/v1beta" \
+./scripts/deploy-sprite.sh
+```
+
+Run live verification on the Sprite.
+
+```bash
+sprite exec -s studysprite -- sh -c 'source /app/sprite-env.sh && studysprite doctor --strict-sprite'
+sprite exec -s studysprite -- sh -c 'source /app/sprite-env.sh && studysprite sync && studysprite triage --scaffold'
+sprite checkpoint -s studysprite -c "v1 working end-to-end"
+```
+
+Destroy temporary Sprites after judging to keep hosting costs at zero.
+
+```bash
+sprite destroy -s studysprite
+```

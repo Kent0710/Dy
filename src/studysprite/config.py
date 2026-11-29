@@ -15,7 +15,7 @@ from pathlib import Path
 GATEWAY_HOST_MARKER = "api.sprites.dev"
 DEFAULT_GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 DEFAULT_GEMINI_MODEL = "gemma-4-31b-it"
-FALLBACK_GEMINI_MODEL = "gemini-flash-latest"
+FALLBACK_GEMINI_MODEL = "gemini-3.5-flash-lite"
 
 FORBIDDEN_SPRITE_SECRET_VARS = (
     "CANVAS_TOKEN",
