@@ -404,7 +404,7 @@
   .ss-mascot-eye-left,
   .ss-mascot-eye-right,
   .ss-thinking-dots span,
-  .ss-chat-shell-welcome::before {
+  .ss-aurora-layer {
     animation: none !important;
     opacity: 1;
     transform: none;

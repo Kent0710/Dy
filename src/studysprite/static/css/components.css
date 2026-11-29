@@ -21,15 +21,73 @@ body {
 
 /* Layout Shell */
 .ss-layout {
+  position: relative;
   display: grid;
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   min-height: 100vh;
+}
+
+.ss-layout-welcome {
+  background-image: radial-gradient(var(--dot-grid-color) 1px, transparent 1px);
+  background-size: 24px 24px;
+  overflow: hidden;
+}
+
+.ss-aurora-layer {
+  position: fixed;
+  top: var(--glow-y, 44%);
+  left: var(--glow-x, 54%);
+  width: min(440px, 60vw);
+  height: min(400px, 56vh);
+  pointer-events: none;
+  z-index: 0;
+  border-radius: 56% 44% 68% 32% / 44% 58% 42% 56%;
+  background: conic-gradient(
+    from 195deg,
+    #1ef2ff 0deg,
+    #4b7bff 72deg,
+    #d82bff 148deg,
+    #ff7af5 190deg,
+    #25f4ff 252deg,
+    #6d4aff 312deg,
+    #1ef2ff 360deg
+  );
+  -webkit-mask: radial-gradient(
+    farthest-side,
+    transparent 50%,
+    #000 66%,
+    #000 79%,
+    transparent 95%
+  );
+  mask: radial-gradient(
+    farthest-side,
+    transparent 50%,
+    #000 66%,
+    #000 79%,
+    transparent 95%
+  );
+  filter: blur(16px) drop-shadow(0 0 36px rgba(96, 165, 250, 0.7));
+  opacity: 0.92;
+  animation: ss-ambient-glow 7s ease-in-out infinite;
+}
+
+.ss-aurora-layer::after {
+  content: "";
+  position: absolute;
+  inset: -14%;
+  border-radius: inherit;
+  background: inherit;
+  -webkit-mask: inherit;
+  mask: inherit;
+  filter: blur(42px);
+  opacity: 0.72;
 }
 
 /* Sidebar — Title, Description, New Chat, Chats, Sync ONLY */
 .ss-sidebar {
   position: sticky;
   top: 0;
+  z-index: 2;
   height: 100vh;
   background: var(--glass-sidebar);
   backdrop-filter: blur(24px) saturate(165%);
@@ -191,11 +249,13 @@ body {
 
 /* Main Chat Surface */
 .ss-main-chat {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   height: 100vh;
   min-width: 0;
-  background: var(--bg-canvas);
+  background: transparent;
 }
 
 .ss-chat-shell {
@@ -205,34 +265,6 @@ body {
   height: 100%;
   width: 100%;
   overflow: hidden;
-}
-
-.ss-chat-shell-welcome {
-  background-image: radial-gradient(var(--dot-grid-color) 1px, transparent 1px);
-  background-size: 24px 24px;
-}
-
-.ss-chat-shell-welcome::before {
-  content: "";
-  position: absolute;
-  top: var(--glow-y, 45%);
-  left: var(--glow-x, 50%);
-  width: min(360px, 52vw);
-  height: min(320px, 46vh);
-  pointer-events: none;
-  z-index: 0;
-  border-radius: 26% 74% 44% 56% / 68% 28% 72% 32%;
-  background: radial-gradient(
-    ellipse at 50% 50%,
-    var(--glow-core) 0%,
-    var(--glow-b) 28%,
-    var(--glow-a) 54%,
-    transparent 76%
-  );
-  box-shadow: 0 0 70px var(--glow-a);
-  filter: blur(36px);
-  opacity: 1;
-  animation: ss-ambient-glow 6.5s ease-in-out infinite;
 }
 
 .ss-chat-scroll {

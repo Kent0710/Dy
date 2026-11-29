@@ -1,4 +1,4 @@
-/* StudySprite Pure Chat-First App Store (Dark Mode Liquid Glass + SQLite Persistence + Abortable SSE) */
+/* StudySprite Pure Chat-First App Store (SQLite Sprite Persistence + SSE Streaming) */
 
 const V = new URL(import.meta.url).search;
 const [{ api }, { AgentChat }, { renderFlowSteps }, { NavSidebar }, { renderMarkdown }] =
@@ -10,18 +10,43 @@ const [{ api }, { AgentChat }, { renderFlowSteps }, { NavSidebar }, { renderMark
     import(`./markdown.js${V}`),
   ]);
 
+const THEME_KEY = "studysprite.theme.v1";
+
+function resolveInitialTheme() {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === "dark" || saved === "light") return saved;
+  } catch {
+    // Ignore storage errors
+  }
+  return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+    ? "dark"
+    : "light";
+}
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  try {
+    localStorage.setItem(THEME_KEY, theme);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 const state = {
   status: null,
   chats: [],
   activeChatId: null,
   messagesByChat: {},
+  theme: resolveInitialTheme(),
   syncing: false,
   syncNote: "",
   sending: false,
   streamingText: "",
   flowSteps: [],
-  abortController: null,
 };
+
+applyTheme(state.theme);
 
 const root = document.getElementById("app");
 
@@ -50,6 +75,12 @@ async function handleSelectChat(chatId) {
   render();
 }
 
+function handleToggleTheme() {
+  state.theme = state.theme === "dark" ? "light" : "dark";
+  applyTheme(state.theme);
+  render();
+}
+
 async function refreshServerState() {
   const [status, chatsRes] = await Promise.all([api.getStatus(), api.listChats()]);
   state.status = status;
@@ -69,12 +100,6 @@ async function handleSync() {
   } finally {
     state.syncing = false;
     render();
-  }
-}
-
-function handleStop() {
-  if (state.abortController) {
-    state.abortController.abort();
   }
 }
 
@@ -128,25 +153,18 @@ async function handleSend(text) {
   state.sending = true;
   state.streamingText = "";
   state.flowSteps = [];
-  state.abortController = new AbortController();
   render();
 
   try {
-    const finalReply = await api.chatStream(
-      text,
-      priorHistory,
-      chatId,
-      (evt) => {
-        if (evt.type === "step") {
-          state.flowSteps = [...state.flowSteps, evt.step];
-          updateFlowDom(state.flowSteps);
-        } else if (evt.type === "chunk") {
-          state.streamingText = evt.fullText;
-          updateStreamingDom(evt.fullText);
-        }
-      },
-      state.abortController.signal
-    );
+    const finalReply = await api.chatStream(text, priorHistory, chatId, (evt) => {
+      if (evt.type === "step") {
+        state.flowSteps = [...state.flowSteps, evt.step];
+        updateFlowDom(state.flowSteps);
+      } else if (evt.type === "chunk") {
+        state.streamingText = evt.fullText;
+        updateStreamingDom(evt.fullText);
+      }
+    });
     const replyText = finalReply.trim() || "No response returned.";
     state.messagesByChat[chatId] = [
       ...state.messagesByChat[chatId],
@@ -154,20 +172,11 @@ async function handleSend(text) {
     ];
     await refreshServerState();
   } catch (err) {
-    if (err.name === "AbortError") {
-      const partial = state.streamingText.trim();
-      state.messagesByChat[chatId] = [
-        ...state.messagesByChat[chatId],
-        { role: "assistant", text: partial ? `${partial}\n\n*(Stopped)*` : "*(Stopped)*" },
-      ];
-    } else {
-      state.messagesByChat[chatId] = [
-        ...state.messagesByChat[chatId],
-        { role: "assistant", text: `Error: ${err.message}` },
-      ];
-    }
+    state.messagesByChat[chatId] = [
+      ...state.messagesByChat[chatId],
+      { role: "assistant", text: `Error: ${err.message}` },
+    ];
   } finally {
-    state.abortController = null;
     state.streamingText = "";
     state.flowSteps = [];
     state.sending = false;
@@ -175,17 +184,66 @@ async function handleSend(text) {
   }
 }
 
+let glowTargetX = 54;
+let glowTargetY = 44;
+let glowCurX = 54;
+let glowCurY = 44;
+let glowRaf = 0;
+
+function tickAuroraGlow() {
+  if (!root.classList.contains("ss-layout-welcome")) {
+    glowRaf = 0;
+    return;
+  }
+  glowCurX += (glowTargetX - glowCurX) * 0.1;
+  glowCurY += (glowTargetY - glowCurY) * 0.1;
+  root.style.setProperty("--glow-x", `${glowCurX.toFixed(2)}%`);
+  root.style.setProperty("--glow-y", `${glowCurY.toFixed(2)}%`);
+  if (Math.abs(glowTargetX - glowCurX) > 0.05 || Math.abs(glowTargetY - glowCurY) > 0.05) {
+    glowRaf = requestAnimationFrame(tickAuroraGlow);
+  } else {
+    glowRaf = 0;
+  }
+}
+
+window.addEventListener(
+  "pointermove",
+  (e) => {
+    if (!root.classList.contains("ss-layout-welcome")) return;
+    const w = window.innerWidth || 1;
+    const h = window.innerHeight || 1;
+    glowTargetX = Math.max(4, Math.min(96, (e.clientX / w) * 100));
+    glowTargetY = Math.max(4, Math.min(96, (e.clientY / h) * 100));
+    if (!glowRaf) {
+      glowRaf = requestAnimationFrame(tickAuroraGlow);
+    }
+  },
+  { passive: true }
+);
+
 function render() {
+  const activeMsgs = getActiveMessages();
+  const isWelcome = !activeMsgs.length && !state.sending;
+
   root.innerHTML = "";
+  root.className = isWelcome ? "ss-layout ss-layout-welcome" : "ss-layout";
+
+  if (isWelcome) {
+    const aurora = document.createElement("div");
+    aurora.className = "ss-aurora-layer";
+    root.appendChild(aurora);
+  }
 
   root.appendChild(
     NavSidebar({
       chats: state.chats,
       activeChatId: state.activeChatId,
+      theme: state.theme,
       syncing: state.syncing,
       syncNote: state.syncNote,
       onNewChat: handleNewChat,
       onSelectChat: handleSelectChat,
+      onToggleTheme: handleToggleTheme,
       onSync: handleSync,
     })
   );
@@ -194,13 +252,12 @@ function render() {
   main.className = "ss-main-chat";
   main.appendChild(
     AgentChat({
-      messages: getActiveMessages(),
+      messages: activeMsgs,
       sending: state.sending,
       streamingText: state.streamingText,
       flowSteps: state.flowSteps,
       status: state.status,
       onSend: handleSend,
-      onStop: handleStop,
     })
   );
 
