@@ -42,7 +42,7 @@ export STUDYSPRITE_WORKSPACE_DIR='/workspace'
 EOF"
 
 echo "==> Running strict zero-secret doctor check inside Sprite..."
-sprite exec -s "${SPRITE_NAME}" -- sh -c 'source /app/sprite-env.sh && studysprite doctor --strict-sprite'
+sprite exec -s "${SPRITE_NAME}" -- sh -c '. /app/sprite-env.sh && studysprite doctor --strict-sprite'
 
 echo "==> Registering wake-on-request Sprite Service on port 8080..."
 sprite exec -s "${SPRITE_NAME}" -- sh -c "cat <<'EOF' > /app/run-web.sh
