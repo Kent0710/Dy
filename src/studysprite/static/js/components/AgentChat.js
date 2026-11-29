@@ -58,20 +58,6 @@ export function AgentChat({
   const shell = document.createElement("div");
   shell.className = "ss-chat-shell";
 
-  if (!isHomeChoosing) {
-    const topbar = document.createElement("div");
-    topbar.className = "ss-chat-topbar";
-
-    const homeBtn = document.createElement("button");
-    homeBtn.type = "button";
-    homeBtn.className = "ss-btn";
-    homeBtn.textContent = "Home";
-    homeBtn.addEventListener("click", onGoHome);
-    topbar.appendChild(homeBtn);
-
-    shell.appendChild(topbar);
-  }
-
   const scrollArea = document.createElement("div");
   scrollArea.className = isHomeChoosing
     ? "ss-chat-scroll ss-chat-scroll-home"

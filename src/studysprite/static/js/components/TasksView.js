@@ -33,33 +33,20 @@ function getActionLabel(status) {
   return "Work";
 }
 
-function appendPageHeader(shell, { titleText, subtitleText, onHome, onCourses, onNewChat }) {
-  const nav = document.createElement("div");
-  nav.className = "ss-tasks-nav";
-
-  const homeBtn = document.createElement("button");
-  homeBtn.type = "button";
-  homeBtn.className = "ss-btn";
-  homeBtn.textContent = "Home";
-  homeBtn.addEventListener("click", onHome);
-
-  const actions = document.createElement("div");
-  actions.className = "ss-topbar-actions";
-
+function appendPageHeader(shell, { titleText, subtitleText, onCourses }) {
   if (onCourses) {
+    const nav = document.createElement("div");
+    nav.className = "ss-tasks-nav";
+
     const coursesBtn = document.createElement("button");
     coursesBtn.type = "button";
     coursesBtn.className = "ss-btn";
     coursesBtn.textContent = "Courses";
     coursesBtn.addEventListener("click", onCourses);
-    actions.appendChild(coursesBtn);
-  }
+    nav.appendChild(coursesBtn);
 
-  nav.appendChild(homeBtn);
-  if (actions.childElementCount > 0) {
-    nav.appendChild(actions);
+    shell.appendChild(nav);
   }
-  shell.appendChild(nav);
 
   const topbar = document.createElement("div");
   topbar.className = "ss-topbar";
