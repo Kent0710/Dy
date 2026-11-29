@@ -75,7 +75,7 @@ export function StudySpriteMascot3D({ state = "idle", size = 148 } = {}) {
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 20);
-    camera.position.set(0, 0.22, 4.75);
+    camera.position.set(0, 0.26, 4.95);
 
     // Soft studio lighting matching the top-left glossy highlight
     const hemi = new THREE.HemisphereLight(0xffffff, 0x7ab89a, 1.35);
@@ -211,6 +211,60 @@ export function StudySpriteMascot3D({ state = "idle", size = 148 } = {}) {
       darkMat
     );
     faceGroup.add(smileMesh);
+
+    // Graduation / education mortarboard cap
+    const hatGroup = new THREE.Group();
+    hatGroup.position.set(0.04, 0.01, 0.02);
+    hatGroup.rotation.z = -0.11;
+    hatGroup.rotation.x = 0.08;
+
+    const capMat = new THREE.MeshPhysicalMaterial({
+      color: 0x202328,
+      roughness: 0.45,
+      metalness: 0.08,
+      clearcoat: 0.25,
+    });
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: 0xd9a84e,
+      roughness: 0.35,
+      metalness: 0.35,
+    });
+
+    const capCrown = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.35, 0.39, 0.16, 28),
+      capMat
+    );
+    capCrown.position.y = 0.72;
+    hatGroup.add(capCrown);
+
+    const capBoard = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.055, 0.92), capMat);
+    capBoard.position.y = 0.82;
+    capBoard.rotation.y = Math.PI / 4;
+    hatGroup.add(capBoard);
+
+    const capButton = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), goldMat);
+    capButton.position.y = 0.86;
+    hatGroup.add(capButton);
+
+    const tasselCurve = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(0, 0.86, 0),
+      new THREE.Vector3(0.42, 0.85, 0.08),
+      new THREE.Vector3(0.47, 0.62, 0.12)
+    );
+    const tasselCord = new THREE.Mesh(
+      new THREE.TubeGeometry(tasselCurve, 14, 0.014, 8, false),
+      goldMat
+    );
+    hatGroup.add(tasselCord);
+
+    const tasselTip = new THREE.Mesh(
+      new THREE.ConeGeometry(0.038, 0.11, 12),
+      goldMat
+    );
+    tasselTip.position.set(0.47, 0.56, 0.12);
+    hatGroup.add(tasselTip);
+
+    rig.add(hatGroup);
 
     // Pointer tracking
     let targetLookX = 0;

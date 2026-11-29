@@ -83,6 +83,15 @@ export function StudySpriteMascot({ state = "idle", size = 124 } = {}) {
         />
         <ellipse cx="52" cy="89" rx="3.4" ry="3.8" fill="#ffffff" opacity="0.88" />
 
+        <!-- Education Graduation Cap -->
+        <g class="ss-mascot-hat" transform="translate(4, -3) rotate(-6 110 46)">
+          <path d="M 78 48 C 80 35, 140 35, 142 48 C 128 53, 92 53, 78 48 Z" fill="#202328" />
+          <polygon points="110,19 162,36 110,51 58,36" fill="#282c32" stroke="#181a1e" stroke-width="1.5" stroke-linejoin="round" />
+          <circle cx="110" cy="35" r="3.4" fill="#d9a84e" />
+          <path d="M 110 35 Q 145 36 151 58" fill="none" stroke="#d9a84e" stroke-width="2.4" stroke-linecap="round" />
+          <polygon points="151,56 146,69 156,69" fill="#d9a84e" />
+        </g>
+
         <!-- Face Group -->
         <g class="ss-mascot-face">
           <!-- Soft Blush Cheeks -->
