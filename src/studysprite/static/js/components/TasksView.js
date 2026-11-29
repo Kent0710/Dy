@@ -198,8 +198,8 @@ export function TasksView({
     view: "list", // "list" | "kanban"
     query: "",
     course: String(selectedCourseId),
-    sort: "priority",
-    status: "pending",
+    sort: "due",
+    status: "all",
   };
 
   let draggedAssignmentId = null;
@@ -230,7 +230,6 @@ export function TasksView({
     value: filterState.sort,
     labelPrefix: "Sort: ",
     options: [
-      { value: "priority", label: "Priority" },
       { value: "due", label: "Due soonest" },
       { value: "points", label: "Highest points" },
       { value: "name", label: "Name" },
@@ -246,10 +245,10 @@ export function TasksView({
     value: filterState.status,
     labelPrefix: "Status: ",
     options: [
+      { value: "all", label: "All" },
       { value: "pending", label: "Pending" },
       { value: "in_progress", label: "In Progress" },
       { value: "done", label: "Done" },
-      { value: "all", label: "All" },
     ],
     ariaLabel: "Filter by status",
     onChange: (val) => {
