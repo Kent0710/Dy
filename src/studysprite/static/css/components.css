@@ -237,7 +237,8 @@ body {
   pointer-events: none;
 }
 
-.ss-chat-topbar .ss-btn {
+.ss-chat-topbar .ss-btn,
+.ss-tasks-nav .ss-btn {
   pointer-events: auto;
   background: var(--glass-bg);
   backdrop-filter: blur(22px) saturate(175%);
@@ -246,9 +247,17 @@ body {
   box-shadow: var(--glass-shadow);
 }
 
-.ss-chat-topbar .ss-btn:hover:not(:disabled) {
+.ss-chat-topbar .ss-btn:hover:not(:disabled),
+.ss-tasks-nav .ss-btn:hover:not(:disabled) {
   background: var(--glass-bg-hover);
   border-color: var(--border-strong);
+}
+
+.ss-tasks-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-5);
 }
 
 .ss-topbar-actions {

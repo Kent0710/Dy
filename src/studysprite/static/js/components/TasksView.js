@@ -33,6 +33,43 @@ function getActionLabel(status) {
   return "Work";
 }
 
+function appendPageHeader(shell, { titleText, subtitleText, onBackClick, onNewChat }) {
+  const nav = document.createElement("div");
+  nav.className = "ss-tasks-nav";
+
+  const backBtn = document.createElement("button");
+  backBtn.type = "button";
+  backBtn.className = "ss-btn";
+  backBtn.textContent = "Back";
+  backBtn.addEventListener("click", onBackClick);
+
+  const newChatBtn = document.createElement("button");
+  newChatBtn.type = "button";
+  newChatBtn.className = "ss-btn";
+  newChatBtn.textContent = "New Chat";
+  newChatBtn.addEventListener("click", onNewChat);
+
+  nav.appendChild(backBtn);
+  nav.appendChild(newChatBtn);
+  shell.appendChild(nav);
+
+  const topbar = document.createElement("div");
+  topbar.className = "ss-topbar";
+
+  const titleWrap = document.createElement("div");
+  const title = document.createElement("h1");
+  title.className = "ss-tasks-title";
+  title.textContent = titleText;
+  const sub = document.createElement("p");
+  sub.className = "ss-tasks-sub";
+  sub.textContent = subtitleText;
+  titleWrap.appendChild(title);
+  titleWrap.appendChild(sub);
+  topbar.appendChild(titleWrap);
+
+  shell.appendChild(topbar);
+}
+
 export function TasksView({
   tasks,
   courses,
@@ -57,39 +94,12 @@ export function TasksView({
   if (!selectedCourseId) {
     let courseQuery = "";
 
-    const topbar = document.createElement("div");
-    topbar.className = "ss-topbar";
-
-    const titleWrap = document.createElement("div");
-    const title = document.createElement("h1");
-    title.className = "ss-tasks-title";
-    title.textContent = "Courses";
-    const sub = document.createElement("p");
-    sub.className = "ss-tasks-sub";
-    sub.textContent = "Search and select a course to open its tasks.";
-    titleWrap.appendChild(title);
-    titleWrap.appendChild(sub);
-    topbar.appendChild(titleWrap);
-
-    const actions = document.createElement("div");
-    actions.className = "ss-topbar-actions";
-
-    const backBtn = document.createElement("button");
-    backBtn.type = "button";
-    backBtn.className = "ss-btn";
-    backBtn.textContent = "Back";
-    backBtn.addEventListener("click", onBack);
-
-    const newChatBtn = document.createElement("button");
-    newChatBtn.type = "button";
-    newChatBtn.className = "ss-btn";
-    newChatBtn.textContent = "New Chat";
-    newChatBtn.addEventListener("click", onNewChat);
-
-    actions.appendChild(backBtn);
-    actions.appendChild(newChatBtn);
-    topbar.appendChild(actions);
-    shell.appendChild(topbar);
+    appendPageHeader(shell, {
+      titleText: "Courses",
+      subtitleText: "Search and select a course to open its tasks.",
+      onBackClick: onBack,
+      onNewChat,
+    });
 
     const controls = document.createElement("div");
     controls.className = "ss-tasks-controls section-enter";
@@ -181,39 +191,12 @@ export function TasksView({
 
   let draggedAssignmentId = null;
 
-  const topbar = document.createElement("div");
-  topbar.className = "ss-topbar";
-
-  const titleWrap = document.createElement("div");
-  const title = document.createElement("h1");
-  title.className = "ss-tasks-title";
-  title.textContent = selectedCourseName;
-  const sub = document.createElement("p");
-  sub.className = "ss-tasks-sub";
-  sub.textContent = "Search, filter, drag between statuses in Kanban, or click Work.";
-  titleWrap.appendChild(title);
-  titleWrap.appendChild(sub);
-  topbar.appendChild(titleWrap);
-
-  const actions = document.createElement("div");
-  actions.className = "ss-topbar-actions";
-
-  const backBtn = document.createElement("button");
-  backBtn.type = "button";
-  backBtn.className = "ss-btn";
-  backBtn.textContent = "Back";
-  backBtn.addEventListener("click", () => onSelectCourse(null));
-
-  const newChatBtn = document.createElement("button");
-  newChatBtn.type = "button";
-  newChatBtn.className = "ss-btn";
-  newChatBtn.textContent = "New Chat";
-  newChatBtn.addEventListener("click", onNewChat);
-
-  actions.appendChild(backBtn);
-  actions.appendChild(newChatBtn);
-  topbar.appendChild(actions);
-  shell.appendChild(topbar);
+  appendPageHeader(shell, {
+    titleText: selectedCourseName,
+    subtitleText: "Search, filter, drag between statuses in Kanban, or click Work.",
+    onBackClick: () => onSelectCourse(null),
+    onNewChat,
+  });
 
   // Row 1: Full-width Search. Row 2: Left-aligned Sort & Status dropdowns + List/Kanban toggle.
   const controls = document.createElement("div");
