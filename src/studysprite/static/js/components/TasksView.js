@@ -1,7 +1,13 @@
-/* Reusable Canvas Tasks view with full-width Search, custom GlassDropdowns, and per-task Status */
+/* Reusable Canvas Tasks view with List & Drag-and-Drop Kanban views + GlassDropdowns */
 
 const V = new URL(import.meta.url).search;
 const { GlassDropdown } = await import(`./GlassDropdown.js${V}`);
+
+const KANBAN_COLUMNS = [
+  { key: "pending", label: "Pending" },
+  { key: "in_progress", label: "In Progress" },
+  { key: "done", label: "Done" },
+];
 
 function formatDue(item) {
   if (item.assignment.has_submitted) return "Submitted";
@@ -35,11 +41,14 @@ export function TasksView({
   shell.className = "ss-tasks-shell page-enter";
 
   const filterState = {
+    view: "list", // "list" | "kanban"
     query: "",
     course: "all",
     sort: "priority",
     status: "pending",
   };
+
+  let draggedAssignmentId = null;
 
   const topbar = document.createElement("div");
   topbar.className = "ss-topbar";
@@ -50,7 +59,7 @@ export function TasksView({
   title.textContent = "Canvas Tasks";
   const sub = document.createElement("p");
   sub.className = "ss-tasks-sub";
-  sub.textContent = "Search, filter, update status, and click Work to tackle any assignment.";
+  sub.textContent = "Search, filter, drag between statuses in Kanban, or click Work.";
   titleWrap.appendChild(title);
   titleWrap.appendChild(sub);
   topbar.appendChild(titleWrap);
@@ -75,7 +84,7 @@ export function TasksView({
   topbar.appendChild(actions);
   shell.appendChild(topbar);
 
-  // Row 1: Full-width Search. Row 2: Left-aligned custom GlassDropdowns.
+  // Row 1: Full-width Search. Row 2: Left-aligned dropdowns + List/Kanban toggle.
   const controls = document.createElement("div");
   controls.className = "ss-tasks-controls section-enter";
   controls.style.setProperty("--stagger", "1");
@@ -99,7 +108,7 @@ export function TasksView({
     ariaLabel: "Filter by course",
     onChange: (val) => {
       filterState.course = val;
-      renderList();
+      renderContent();
     },
   });
 
@@ -115,7 +124,7 @@ export function TasksView({
     ariaLabel: "Sort tasks",
     onChange: (val) => {
       filterState.sort = val;
-      renderList();
+      renderContent();
     },
   });
 
@@ -131,13 +140,52 @@ export function TasksView({
     ariaLabel: "Filter by status",
     onChange: (val) => {
       filterState.status = val;
-      renderList();
+      renderContent();
     },
   });
+
+  const viewToggle = document.createElement("div");
+  viewToggle.className = "ss-segmented";
+  viewToggle.setAttribute("role", "group");
+  viewToggle.setAttribute("aria-label", "Task view mode");
+
+  const listModeBtn = document.createElement("button");
+  listModeBtn.type = "button";
+  listModeBtn.className = "ss-segmented-btn";
+  listModeBtn.textContent = "List";
+
+  const kanbanModeBtn = document.createElement("button");
+  kanbanModeBtn.type = "button";
+  kanbanModeBtn.className = "ss-segmented-btn";
+  kanbanModeBtn.textContent = "Kanban";
+
+  function syncViewButtons() {
+    listModeBtn.setAttribute("aria-pressed", String(filterState.view === "list"));
+    kanbanModeBtn.setAttribute("aria-pressed", String(filterState.view === "kanban"));
+    statusDropdown.style.display = filterState.view === "kanban" ? "none" : "inline-block";
+    shell.classList.toggle("ss-tasks-shell-wide", filterState.view === "kanban");
+  }
+
+  listModeBtn.addEventListener("click", () => {
+    if (filterState.view === "list") return;
+    filterState.view = "list";
+    syncViewButtons();
+    renderContent();
+  });
+  kanbanModeBtn.addEventListener("click", () => {
+    if (filterState.view === "kanban") return;
+    filterState.view = "kanban";
+    syncViewButtons();
+    renderContent();
+  });
+
+  viewToggle.appendChild(listModeBtn);
+  viewToggle.appendChild(kanbanModeBtn);
 
   filterRow.appendChild(courseDropdown);
   filterRow.appendChild(sortDropdown);
   filterRow.appendChild(statusDropdown);
+  filterRow.appendChild(viewToggle);
 
   controls.appendChild(searchInput);
   controls.appendChild(filterRow);
@@ -148,13 +196,13 @@ export function TasksView({
   listWrap.style.setProperty("--stagger", "2");
   shell.appendChild(listWrap);
 
-  function renderList() {
-    listWrap.innerHTML = "";
+  function getFilteredSorted(ignoreStatus = false) {
     const q = filterState.query.trim().toLowerCase();
-
-    let filtered = tasks.filter((item) => {
+    const filtered = tasks.filter((item) => {
       const eff = getEffectiveStatus(item);
-      if (filterState.status !== "all" && eff !== filterState.status) return false;
+      if (!ignoreStatus && filterState.status !== "all" && eff !== filterState.status) {
+        return false;
+      }
       if (filterState.course !== "all" && String(item.assignment.course_id) !== filterState.course) {
         return false;
       }
@@ -165,7 +213,7 @@ export function TasksView({
       return true;
     });
 
-    filtered = [...filtered].sort((a, b) => {
+    return [...filtered].sort((a, b) => {
       if (filterState.sort === "due") {
         return (a.hours_until_due ?? 1e9) - (b.hours_until_due ?? 1e9);
       }
@@ -177,25 +225,32 @@ export function TasksView({
       }
       return b.priority_score - a.priority_score;
     });
+  }
 
+  function renderEmpty(msg) {
+    const empty = document.createElement("div");
+    empty.className = "ss-empty message-enter";
+    const p = document.createElement("p");
+    p.textContent = msg;
+    empty.appendChild(p);
+    if (!tasks.length) {
+      const syncBtn = document.createElement("button");
+      syncBtn.type = "button";
+      syncBtn.className = "ss-btn ss-btn-primary";
+      syncBtn.disabled = Boolean(syncing);
+      syncBtn.textContent = syncing ? "Syncing..." : "Sync Canvas";
+      syncBtn.addEventListener("click", onSync);
+      empty.appendChild(syncBtn);
+    }
+    listWrap.appendChild(empty);
+  }
+
+  function renderListView() {
+    const filtered = getFilteredSorted(false);
     if (!filtered.length) {
-      const empty = document.createElement("div");
-      empty.className = "ss-empty message-enter";
-      const p = document.createElement("p");
-      p.textContent = tasks.length
-        ? "No tasks match your current filters."
-        : "No Canvas assignments found in local cache.";
-      empty.appendChild(p);
-      if (!tasks.length) {
-        const syncBtn = document.createElement("button");
-        syncBtn.type = "button";
-        syncBtn.className = "ss-btn ss-btn-primary";
-        syncBtn.disabled = Boolean(syncing);
-        syncBtn.textContent = syncing ? "Syncing..." : "Sync Canvas";
-        syncBtn.addEventListener("click", onSync);
-        empty.appendChild(syncBtn);
-      }
-      listWrap.appendChild(empty);
+      renderEmpty(
+        tasks.length ? "No tasks match your current filters." : "No Canvas assignments found in local cache."
+      );
       return;
     }
 
@@ -232,16 +287,12 @@ export function TasksView({
       const rowStatusDropdown = GlassDropdown({
         value: getEffectiveStatus(item),
         align: "right",
-        options: [
-          { value: "pending", label: "Pending" },
-          { value: "in_progress", label: "In Progress" },
-          { value: "done", label: "Done" },
-        ],
+        options: KANBAN_COLUMNS.map((c) => ({ value: c.key, label: c.label })),
         ariaLabel: `Status for ${item.assignment.name}`,
         onChange: async (nextStatus) => {
           item.assignment.task_status = nextStatus;
           await onStatusChange(item.assignment.id, nextStatus);
-          renderList();
+          renderContent();
         },
       });
 
@@ -261,11 +312,124 @@ export function TasksView({
     listWrap.appendChild(list);
   }
 
+  function renderKanbanView() {
+    const items = getFilteredSorted(true);
+    if (!tasks.length) {
+      renderEmpty("No Canvas assignments found in local cache.");
+      return;
+    }
+
+    const board = document.createElement("div");
+    board.className = "ss-kanban-board page-enter";
+
+    for (const col of KANBAN_COLUMNS) {
+      const colItems = items.filter((i) => getEffectiveStatus(i) === col.key);
+
+      const colEl = document.createElement("div");
+      colEl.className = "ss-kanban-col";
+      colEl.dataset.status = col.key;
+
+      const header = document.createElement("div");
+      header.className = "ss-kanban-col-header";
+      header.textContent = `${col.label} (${colItems.length})`;
+      colEl.appendChild(header);
+
+      const dropZone = document.createElement("div");
+      dropZone.className = "ss-kanban-cards";
+
+      colEl.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        colEl.classList.add("is-drag-over");
+      });
+      colEl.addEventListener("dragleave", (e) => {
+        if (!colEl.contains(e.relatedTarget)) {
+          colEl.classList.remove("is-drag-over");
+        }
+      });
+      colEl.addEventListener("drop", async (e) => {
+        e.preventDefault();
+        colEl.classList.remove("is-drag-over");
+        const rawId = e.dataTransfer?.getData("text/plain") || draggedAssignmentId;
+        const assignmentId = Number(rawId);
+        if (!assignmentId) return;
+        const target = tasks.find((t) => t.assignment.id === assignmentId);
+        if (!target || getEffectiveStatus(target) === col.key) return;
+        target.assignment.task_status = col.key;
+        renderContent();
+        await onStatusChange(assignmentId, col.key);
+      });
+
+      if (!colItems.length) {
+        const emptyCol = document.createElement("div");
+        emptyCol.className = "ss-kanban-empty";
+        emptyCol.textContent = "Drop task here";
+        dropZone.appendChild(emptyCol);
+      } else {
+        for (const item of colItems) {
+          const card = document.createElement("div");
+          card.className = "ss-kanban-card";
+          card.draggable = true;
+
+          card.addEventListener("dragstart", (e) => {
+            draggedAssignmentId = String(item.assignment.id);
+            e.dataTransfer?.setData("text/plain", draggedAssignmentId);
+            card.classList.add("is-dragging");
+          });
+          card.addEventListener("dragend", () => {
+            draggedAssignmentId = null;
+            card.classList.remove("is-dragging");
+          });
+
+          const titleEl = document.createElement("div");
+          titleEl.className = "ss-kanban-card-title";
+          titleEl.textContent = item.assignment.name;
+          card.appendChild(titleEl);
+
+          const pts =
+            item.assignment.points_possible !== null && item.assignment.points_possible !== undefined
+              ? `${item.assignment.points_possible} pts`
+              : "Unweighted";
+          const metaEl = document.createElement("div");
+          metaEl.className = "ss-task-meta";
+          metaEl.textContent = `${item.assignment.course_name || "Course"}  /  ${formatDue(item)}  /  ${pts}`;
+          card.appendChild(metaEl);
+
+          const footerEl = document.createElement("div");
+          footerEl.className = "ss-kanban-card-footer";
+          const workBtn = document.createElement("button");
+          workBtn.type = "button";
+          workBtn.className = "ss-btn ss-btn-primary";
+          workBtn.textContent = "Work";
+          workBtn.addEventListener("click", () => onWorkTask(item));
+          footerEl.appendChild(workBtn);
+          card.appendChild(footerEl);
+
+          dropZone.appendChild(card);
+        }
+      }
+
+      colEl.appendChild(dropZone);
+      board.appendChild(colEl);
+    }
+
+    listWrap.appendChild(board);
+  }
+
+  function renderContent() {
+    listWrap.innerHTML = "";
+    if (filterState.view === "kanban") {
+      renderKanbanView();
+    } else {
+      renderListView();
+    }
+  }
+
   searchInput.addEventListener("input", (e) => {
     filterState.query = e.target.value;
-    renderList();
+    renderContent();
   });
 
-  renderList();
+  syncViewButtons();
+  renderContent();
   return shell;
 }
