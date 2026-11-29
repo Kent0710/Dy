@@ -43,6 +43,35 @@ export function AgentChat({ messages, sending, streamingText, flowSteps, status,
   scrollArea.id = "ss-chat-scroll";
 
   if (isWelcome) {
+    let targetX = 50;
+    let targetY = 45;
+    let curX = 50;
+    let curY = 45;
+    let rafGlow = 0;
+
+    const tickGlow = () => {
+      if (!shell.isConnected) return;
+      curX += (targetX - curX) * 0.1;
+      curY += (targetY - curY) * 0.1;
+      shell.style.setProperty("--glow-x", `${curX.toFixed(2)}%`);
+      shell.style.setProperty("--glow-y", `${curY.toFixed(2)}%`);
+      if (Math.abs(targetX - curX) > 0.05 || Math.abs(targetY - curY) > 0.05) {
+        rafGlow = requestAnimationFrame(tickGlow);
+      } else {
+        rafGlow = 0;
+      }
+    };
+
+    shell.addEventListener("pointermove", (e) => {
+      const rect = shell.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      targetX = Math.max(5, Math.min(95, ((e.clientX - rect.left) / rect.width) * 100));
+      targetY = Math.max(5, Math.min(95, ((e.clientY - rect.top) / rect.height) * 100));
+      if (!rafGlow) {
+        rafGlow = requestAnimationFrame(tickGlow);
+      }
+    });
+
     const empty = document.createElement("div");
     empty.className = "ss-chat-welcome page-enter";
 

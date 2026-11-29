@@ -213,38 +213,22 @@ body {
 .ss-chat-shell-welcome::before {
   content: "";
   position: absolute;
-  top: 46%;
-  left: 50%;
-  width: min(640px, 84vw);
-  height: min(560px, 76vh);
+  top: var(--glow-y, 45%);
+  left: var(--glow-x, 50%);
+  width: min(560px, 78vw);
+  height: min(480px, 68vh);
   pointer-events: none;
   z-index: 0;
-  border-radius: 42% 58% 63% 37% / 44% 39% 61% 56%;
-  background: conic-gradient(
-    from 25deg,
-    var(--glow-a),
-    var(--glow-b),
-    transparent 45%,
-    var(--glow-a) 72%,
-    var(--glow-b)
+  border-radius: 34% 66% 52% 48% / 64% 34% 66% 36%;
+  background: radial-gradient(
+    ellipse at 45% 45%,
+    var(--glow-a) 0%,
+    var(--glow-b) 48%,
+    transparent 78%
   );
-  -webkit-mask: radial-gradient(
-    farthest-side,
-    transparent 56%,
-    #000 72%,
-    #000 88%,
-    transparent 100%
-  );
-  mask: radial-gradient(
-    farthest-side,
-    transparent 56%,
-    #000 72%,
-    #000 88%,
-    transparent 100%
-  );
-  filter: blur(42px);
-  opacity: 0.9;
-  animation: ss-ambient-glow 20s ease-in-out infinite;
+  filter: blur(56px);
+  opacity: 0.95;
+  animation: ss-ambient-glow 9s ease-in-out infinite;
 }
 
 .ss-chat-scroll {

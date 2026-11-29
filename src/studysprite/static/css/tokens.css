@@ -26,8 +26,8 @@
   --border-strong: rgba(0, 0, 0, 0.16);
   --shadow-focus: 0 2px 12px rgba(0, 0, 0, 0.05);
   --dot-grid-color: rgba(0, 0, 0, 0.085);
-  --glow-a: rgba(235, 152, 168, 0.42);
-  --glow-b: rgba(246, 178, 186, 0.34);
+  --glow-a: rgba(59, 130, 246, 0.32);
+  --glow-b: rgba(56, 189, 248, 0.24);
 
   /* Semantic Text Tones */
   --tone-critical: #9e2a2b;
@@ -93,8 +93,8 @@
     --border-strong: rgba(255, 255, 255, 0.18);
     --shadow-focus: 0 2px 14px rgba(0, 0, 0, 0.35);
     --dot-grid-color: rgba(255, 255, 255, 0.075);
-    --glow-a: rgba(238, 152, 170, 0.28);
-    --glow-b: rgba(245, 178, 188, 0.2);
+    --glow-a: rgba(59, 130, 246, 0.28);
+    --glow-b: rgba(56, 189, 248, 0.2);
 
     --tone-critical: #e06c75;
     --tone-high: #d19a66;
@@ -122,8 +122,8 @@
   --border-strong: rgba(255, 255, 255, 0.18);
   --shadow-focus: 0 2px 14px rgba(0, 0, 0, 0.35);
   --dot-grid-color: rgba(255, 255, 255, 0.075);
-  --glow-a: rgba(238, 152, 170, 0.28);
-  --glow-b: rgba(245, 178, 188, 0.2);
+  --glow-a: rgba(59, 130, 246, 0.28);
+  --glow-b: rgba(56, 189, 248, 0.2);
 
   --tone-critical: #e06c75;
   --tone-high: #d19a66;
