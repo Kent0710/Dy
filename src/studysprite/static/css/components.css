@@ -127,7 +127,7 @@ body {
 .ss-chats-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 5px;
   overflow-y: auto;
 }
 
@@ -137,7 +137,7 @@ body {
   background: transparent;
   width: 100%;
   text-align: left;
-  padding: 7px var(--space-3);
+  padding: 9px var(--space-2);
   border-radius: var(--radius-md);
   font-family: inherit;
   font-size: var(--text-sm);
@@ -1201,10 +1201,6 @@ body {
     gap: 0;
     flex: 1;
     min-height: 0;
-  }
-
-  .ss-brand {
-    padding: 0;
   }
 
   .ss-sidebar-footer {
