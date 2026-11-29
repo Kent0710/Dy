@@ -664,6 +664,23 @@ body {
   overflow: hidden;
 }
 
+.ss-chat-shell:has(.ss-chat-topbar)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 88px;
+  pointer-events: none;
+  z-index: 12;
+  background: linear-gradient(
+    to bottom,
+    var(--bg-canvas) 0%,
+    rgba(25, 25, 25, 0.74) 48%,
+    transparent 100%
+  );
+}
+
 .ss-chat-scroll {
   position: relative;
   z-index: 1;
