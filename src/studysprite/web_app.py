@@ -257,7 +257,7 @@ def create_app(settings_override: Settings | None = None) -> Starlette:
         if isinstance(raw_history, list):
             for turn in raw_history[-8:]:
                 if isinstance(turn, dict) and turn.get("text"):
-                    role_label = "User" if turn.get("role") == "user" else "StudySprite"
+                    role_label = "User" if turn.get("role") == "user" else "Dy"
                     history_lines.append(f"{role_label}: {str(turn['text'])[:800]}")
         history_block = "\n".join(history_lines)
 
@@ -326,7 +326,7 @@ def create_app(settings_override: Settings | None = None) -> Starlette:
         return full_prompt, matches
 
     _CHAT_SYSTEM = (
-        "You are StudySprite, an active, collaborative Canvas Personal Agent. "
+        "You are Dy, an active, collaborative Personal Canvas LMS Agent. "
         "You have real tools to sync Canvas, triage assignments, manage local study workspaces, "
         "read course context, save notes, and search local FTS5 notes. "
         "Behavior rules: "
