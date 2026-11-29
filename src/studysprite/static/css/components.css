@@ -324,6 +324,7 @@ body {
 }
 
 .ss-sidebar-toggle-icon {
+  transform: scaleX(-1);
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -342,7 +343,7 @@ body {
 }
 
 .ss-sidebar-toggle:active .ss-sidebar-toggle-icon {
-  transform: scale(0.92);
+  transform: scaleX(-1) scale(0.92);
 }
 
 .ss-btn-icon {
