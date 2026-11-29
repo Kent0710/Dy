@@ -1,6 +1,18 @@
-/* Reusable single-row auto-expanding chat composer (no model label) */
+/* Reusable single-row auto-expanding chat composer with Send / Stop icon button */
 
-export function ChatComposer({ sending, onSend }) {
+const SEND_ICON = `
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+    <path d="M8 13V3.5M8 3.5L3.5 8M8 3.5L12.5 8" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+  </svg>
+`;
+
+const STOP_ICON = `
+  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+    <rect x="2.5" y="2.5" width="9" height="9" rx="1.5" fill="currentColor" />
+  </svg>
+`;
+
+export function ChatComposer({ sending, onSend, onStop }) {
   const dock = document.createElement("div");
   dock.className = "ss-composer-dock";
 
@@ -35,18 +47,27 @@ export function ChatComposer({ sending, onSend }) {
     }
   });
 
-  const sendBtn = document.createElement("button");
-  sendBtn.type = "submit";
-  sendBtn.className = "ss-btn ss-btn-primary ss-composer-send";
-  sendBtn.disabled = Boolean(sending);
-  sendBtn.textContent = sending ? "Sending..." : "Send";
+  const actionBtn = document.createElement("button");
+  actionBtn.type = sending ? "button" : "submit";
+  actionBtn.className = "ss-btn ss-btn-primary ss-composer-send";
+  actionBtn.setAttribute("aria-label", sending ? "Stop generating" : "Send message");
+  actionBtn.innerHTML = sending ? STOP_ICON : SEND_ICON;
+
+  if (sending && onStop) {
+    actionBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      onStop();
+    });
+  }
 
   form.appendChild(textarea);
-  form.appendChild(sendBtn);
+  form.appendChild(actionBtn);
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
-    submitCurrent();
+    if (!sending) {
+      submitCurrent();
+    }
   });
 
   dock.appendChild(form);

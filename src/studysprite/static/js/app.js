@@ -1,4 +1,4 @@
-/* StudySprite Pure Chat-First App Store (SQLite Sprite Persistence + SSE Streaming) */
+/* StudySprite Pure Chat-First App Store (Dark Mode Liquid Glass + SQLite Persistence + Abortable SSE) */
 
 const V = new URL(import.meta.url).search;
 const [{ api }, { AgentChat }, { renderFlowSteps }, { NavSidebar }, { renderMarkdown }] =
@@ -10,43 +10,18 @@ const [{ api }, { AgentChat }, { renderFlowSteps }, { NavSidebar }, { renderMark
     import(`./markdown.js${V}`),
   ]);
 
-const THEME_KEY = "studysprite.theme.v1";
-
-function resolveInitialTheme() {
-  try {
-    const saved = localStorage.getItem(THEME_KEY);
-    if (saved === "dark" || saved === "light") return saved;
-  } catch {
-    // Ignore storage errors
-  }
-  return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
-    ? "dark"
-    : "light";
-}
-
-function applyTheme(theme) {
-  document.documentElement.dataset.theme = theme;
-  try {
-    localStorage.setItem(THEME_KEY, theme);
-  } catch {
-    // Ignore storage errors
-  }
-}
-
 const state = {
   status: null,
   chats: [],
   activeChatId: null,
   messagesByChat: {},
-  theme: resolveInitialTheme(),
   syncing: false,
   syncNote: "",
   sending: false,
   streamingText: "",
   flowSteps: [],
+  abortController: null,
 };
-
-applyTheme(state.theme);
 
 const root = document.getElementById("app");
 
@@ -75,12 +50,6 @@ async function handleSelectChat(chatId) {
   render();
 }
 
-function handleToggleTheme() {
-  state.theme = state.theme === "dark" ? "light" : "dark";
-  applyTheme(state.theme);
-  render();
-}
-
 async function refreshServerState() {
   const [status, chatsRes] = await Promise.all([api.getStatus(), api.listChats()]);
   state.status = status;
@@ -100,6 +69,12 @@ async function handleSync() {
   } finally {
     state.syncing = false;
     render();
+  }
+}
+
+function handleStop() {
+  if (state.abortController) {
+    state.abortController.abort();
   }
 }
 
@@ -153,18 +128,25 @@ async function handleSend(text) {
   state.sending = true;
   state.streamingText = "";
   state.flowSteps = [];
+  state.abortController = new AbortController();
   render();
 
   try {
-    const finalReply = await api.chatStream(text, priorHistory, chatId, (evt) => {
-      if (evt.type === "step") {
-        state.flowSteps = [...state.flowSteps, evt.step];
-        updateFlowDom(state.flowSteps);
-      } else if (evt.type === "chunk") {
-        state.streamingText = evt.fullText;
-        updateStreamingDom(evt.fullText);
-      }
-    });
+    const finalReply = await api.chatStream(
+      text,
+      priorHistory,
+      chatId,
+      (evt) => {
+        if (evt.type === "step") {
+          state.flowSteps = [...state.flowSteps, evt.step];
+          updateFlowDom(state.flowSteps);
+        } else if (evt.type === "chunk") {
+          state.streamingText = evt.fullText;
+          updateStreamingDom(evt.fullText);
+        }
+      },
+      state.abortController.signal
+    );
     const replyText = finalReply.trim() || "No response returned.";
     state.messagesByChat[chatId] = [
       ...state.messagesByChat[chatId],
@@ -172,11 +154,20 @@ async function handleSend(text) {
     ];
     await refreshServerState();
   } catch (err) {
-    state.messagesByChat[chatId] = [
-      ...state.messagesByChat[chatId],
-      { role: "assistant", text: `Error: ${err.message}` },
-    ];
+    if (err.name === "AbortError") {
+      const partial = state.streamingText.trim();
+      state.messagesByChat[chatId] = [
+        ...state.messagesByChat[chatId],
+        { role: "assistant", text: partial ? `${partial}\n\n*(Stopped)*` : "*(Stopped)*" },
+      ];
+    } else {
+      state.messagesByChat[chatId] = [
+        ...state.messagesByChat[chatId],
+        { role: "assistant", text: `Error: ${err.message}` },
+      ];
+    }
   } finally {
+    state.abortController = null;
     state.streamingText = "";
     state.flowSteps = [];
     state.sending = false;
@@ -191,12 +182,10 @@ function render() {
     NavSidebar({
       chats: state.chats,
       activeChatId: state.activeChatId,
-      theme: state.theme,
       syncing: state.syncing,
       syncNote: state.syncNote,
       onNewChat: handleNewChat,
       onSelectChat: handleSelectChat,
-      onToggleTheme: handleToggleTheme,
       onSync: handleSync,
     })
   );
@@ -211,6 +200,7 @@ function render() {
       flowSteps: state.flowSteps,
       status: state.status,
       onSend: handleSend,
+      onStop: handleStop,
     })
   );
 

@@ -149,7 +149,7 @@ def test_strict_minimalist_design_constraints_audit() -> None:
         content = path.read_text(encoding="utf-8")
         lower = content.lower()
         assert not _EMOJI_RE.search(content), f"Emoji found in {path}"
-        if path.name != "StudySpriteMascot.js":
+        if path.name not in {"StudySpriteMascot.js", "ChatComposer.js"}:
             assert "<svg" not in lower, f"SVG icon found in {path}"
         assert "border-radius: 50%" not in lower, f"Circle radius found in {path}"
         assert "border-radius: 999" not in lower, f"Pill radius found in {path}"

@@ -1,42 +1,40 @@
-/* StudySprite Design System Tokens — Notion x Apple Minimalism (Light & Dark) */
+/* StudySprite Design System Tokens — Dark Mode Liquid Glass */
 
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
 
   /* Surfaces */
-  --bg-canvas: #ffffff;
-  --bg-subtle: #fbfbfa;
-  --bg-elevated: #f7f7f5;
-  --bg-hover: #f2f2ef;
-  --bg-active: #ecece8;
+  --bg-canvas: #12151b;
+  --bg-subtle: rgba(24, 28, 36, 0.72);
+  --bg-elevated: rgba(32, 37, 46, 0.78);
+  --bg-hover: rgba(255, 255, 255, 0.08);
+  --bg-active: rgba(255, 255, 255, 0.13);
 
-  /* Chat Window Backdrop & Frosted Surfaces */
-  --chat-scrim: rgba(255, 255, 255, 0.56);
-  --surface-glass: rgba(255, 255, 255, 0.82);
-  --surface-glass-hover: rgba(255, 255, 255, 0.94);
-  --surface-glass-strong: rgba(255, 255, 255, 0.90);
-  --surface-prose: rgba(255, 255, 255, 0.84);
+  /* Liquid Glass & Scrim */
+  --chat-scrim: rgba(10, 14, 22, 0.48);
+  --glass-sidebar: rgba(20, 24, 34, 0.54);
+  --glass-highlight: rgba(255, 255, 255, 0.14);
+  --surface-glass: rgba(22, 26, 36, 0.68);
+  --surface-glass-hover: rgba(32, 38, 50, 0.84);
+  --surface-glass-strong: rgba(20, 24, 34, 0.82);
+  --surface-prose: rgba(18, 22, 30, 0.76);
 
   /* Ink */
-  --ink-primary: #191919;
-  --ink-secondary: #6e6e73;
-  --ink-tertiary: #98989d;
-  --ink-inverse: #ffffff;
+  --ink-primary: #f1f2f4;
+  --ink-secondary: #a8adb8;
+  --ink-tertiary: #757b87;
+  --ink-inverse: #14171d;
 
   /* Primary Action */
-  --btn-primary-bg: #191919;
-  --btn-primary-hover: #2f2f2f;
-  --btn-primary-ink: #ffffff;
+  --btn-primary-bg: #f1f2f4;
+  --btn-primary-hover: #dcdde2;
+  --btn-primary-ink: #14171d;
 
   /* Borders & Shadows */
-  --border-hairline: rgba(0, 0, 0, 0.08);
-  --border-strong: rgba(0, 0, 0, 0.16);
-  --shadow-focus: 0 2px 12px rgba(0, 0, 0, 0.05);
-
-  /* Semantic Text Tones */
-  --tone-critical: #9e2a2b;
-  --tone-high: #8a4b08;
-  --tone-ok: #1f5c3a;
+  --border-hairline: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --shadow-focus: 0 4px 20px rgba(0, 0, 0, 0.35);
+  --shadow-glass: 0 18px 44px rgba(0, 0, 0, 0.42);
 
   /* Typography */
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
@@ -60,10 +58,11 @@
   --space-10: 40px;
   --space-12: 48px;
 
-  /* Architectural Radii (strictly no circles or pills) */
+  /* Architectural Radii */
   --radius-sm: 4px;
   --radius-md: 6px;
-  --radius-lg: 8px;
+  --radius-lg: 10px;
+  --radius-glass: 14px;
 
   /* Motion */
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
@@ -72,70 +71,6 @@
   --dur-enter: 380ms;
 
   /* Layout */
-  --sidebar-width: 232px;
+  --sidebar-width: 248px;
   --content-max: 820px;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg-canvas: #191919;
-    --bg-subtle: #202020;
-    --bg-elevated: #262626;
-    --bg-hover: #2c2c2c;
-    --bg-active: #323232;
-
-    --chat-scrim: rgba(16, 20, 26, 0.72);
-    --surface-glass: rgba(24, 28, 35, 0.82);
-    --surface-glass-hover: rgba(32, 37, 46, 0.92);
-    --surface-glass-strong: rgba(24, 28, 35, 0.90);
-    --surface-prose: rgba(22, 26, 32, 0.84);
-
-    --ink-primary: #ebebea;
-    --ink-secondary: #9b9ba0;
-    --ink-tertiary: #6e6e73;
-    --ink-inverse: #191919;
-
-    --btn-primary-bg: #ebebea;
-    --btn-primary-hover: #d4d4d2;
-    --btn-primary-ink: #191919;
-
-    --border-hairline: rgba(255, 255, 255, 0.09);
-    --border-strong: rgba(255, 255, 255, 0.18);
-    --shadow-focus: 0 2px 14px rgba(0, 0, 0, 0.35);
-
-    --tone-critical: #e06c75;
-    --tone-high: #d19a66;
-    --tone-ok: #7ec699;
-  }
-}
-
-:root[data-theme="dark"] {
-  --bg-canvas: #191919;
-  --bg-subtle: #202020;
-  --bg-elevated: #262626;
-  --bg-hover: #2c2c2c;
-  --bg-active: #323232;
-
-  --chat-scrim: rgba(16, 20, 26, 0.72);
-  --surface-glass: rgba(24, 28, 35, 0.82);
-  --surface-glass-hover: rgba(32, 37, 46, 0.92);
-  --surface-glass-strong: rgba(24, 28, 35, 0.90);
-  --surface-prose: rgba(22, 26, 32, 0.84);
-
-  --ink-primary: #ebebea;
-  --ink-secondary: #9b9ba0;
-  --ink-tertiary: #6e6e73;
-  --ink-inverse: #191919;
-
-  --btn-primary-bg: #ebebea;
-  --btn-primary-hover: #d4d4d2;
-  --btn-primary-ink: #191919;
-
-  --border-hairline: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.18);
-  --shadow-focus: 0 2px 14px rgba(0, 0, 0, 0.35);
-
-  --tone-critical: #e06c75;
-  --tone-high: #d19a66;
-  --tone-ok: #7ec699;
 }

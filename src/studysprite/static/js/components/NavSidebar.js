@@ -1,14 +1,12 @@
-/* Sidebar component: Title, Description, New Chat, Chats, Sync ONLY */
+/* Sidebar component: Title, Description, New Chat, Chats, Sync ONLY (Dark Mode Liquid Glass) */
 
 export function NavSidebar({
   chats,
   activeChatId,
-  theme,
   syncing,
   syncNote,
   onNewChat,
   onSelectChat,
-  onToggleTheme,
   onSync,
 }) {
   const aside = document.createElement("aside");
@@ -69,13 +67,6 @@ export function NavSidebar({
 
   const footer = document.createElement("div");
   footer.className = "ss-sidebar-footer";
-
-  const themeBtn = document.createElement("button");
-  themeBtn.type = "button";
-  themeBtn.className = "ss-btn";
-  themeBtn.textContent = theme === "dark" ? "Light mode" : "Dark mode";
-  themeBtn.addEventListener("click", onToggleTheme);
-  footer.appendChild(themeBtn);
 
   const syncBtn = document.createElement("button");
   syncBtn.type = "button";

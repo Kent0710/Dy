@@ -33,7 +33,7 @@ function getGreeting() {
   return "Good evening";
 }
 
-export function AgentChat({ messages, sending, streamingText, flowSteps, status, onSend }) {
+export function AgentChat({ messages, sending, streamingText, flowSteps, status, onSend, onStop }) {
   const shell = document.createElement("div");
   shell.className = "ss-chat-shell";
 
@@ -113,6 +113,7 @@ export function AgentChat({ messages, sending, streamingText, flowSteps, status,
       sending,
       modelName: status?.gemini_model,
       onSend,
+      onStop,
     })
   );
 

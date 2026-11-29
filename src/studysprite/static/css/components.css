@@ -19,21 +19,42 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Layout Shell */
+/* Layout Shell — Full-bleed twilight backdrop under floating liquid-glass sidebar + chat */
 .ss-layout {
+  position: relative;
   display: grid;
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   min-height: 100vh;
+  background-color: var(--bg-canvas);
+  background-image: url("/static/img/chat-bg.jpg");
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
 }
 
-/* Sidebar — Title, Description, New Chat, Chats, Sync ONLY */
+.ss-layout::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: var(--chat-scrim);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Floating Liquid Glass Sidebar */
 .ss-sidebar {
   position: sticky;
-  top: 0;
-  height: 100vh;
-  background: var(--bg-subtle);
-  border-right: 1px solid var(--border-hairline);
-  padding: var(--space-6) var(--space-4);
+  top: 14px;
+  z-index: 2;
+  height: calc(100vh - 28px);
+  margin: 14px 0 14px 14px;
+  border-radius: var(--radius-glass);
+  background: var(--glass-sidebar);
+  backdrop-filter: blur(24px) saturate(165%);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  border: 1px solid var(--glass-highlight);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-glass);
+  padding: var(--space-5) var(--space-4);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -190,24 +211,12 @@ body {
 /* Main Chat Surface */
 .ss-main-chat {
   position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   height: 100vh;
   min-width: 0;
-  background-color: var(--bg-canvas);
-  background-image: url("/static/img/chat-bg.jpg");
-  background-size: cover;
-  background-position: center;
-  image-rendering: pixelated;
-}
-
-.ss-main-chat::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--chat-scrim);
-  pointer-events: none;
-  z-index: 0;
+  background: transparent;
 }
 
 .ss-chat-shell {
@@ -472,6 +481,12 @@ body {
 
 .ss-composer-send {
   flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .ss-status-line {
@@ -504,11 +519,11 @@ body {
 
   .ss-sidebar {
     position: sticky;
-    top: 0;
+    top: 10px;
     z-index: 10;
     height: auto;
-    border-right: none;
-    border-bottom: 1px solid var(--border-hairline);
+    margin: 10px 10px 0;
+    border-radius: var(--radius-glass);
     padding: var(--space-3) var(--space-4);
     flex-direction: row;
     align-items: center;
