@@ -90,10 +90,66 @@ export function TasksView({
   topbar.appendChild(actions);
   shell.appendChild(topbar);
 
-  // Row 1: Full-width Search. Row 2: Left-aligned dropdowns + List/Kanban toggle.
+  // Course Cards Selector (All courses + each Canvas course)
+  const coursesStrip = document.createElement("div");
+  coursesStrip.className = "ss-course-cards section-enter";
+  coursesStrip.style.setProperty("--stagger", "1");
+
+  const courseCardDefs = [
+    { id: "all", name: "All courses", score: null },
+    ...(courses || []).map((c) => ({ id: String(c.id), name: c.name, score: c.current_score })),
+  ];
+
+  const courseCardButtons = [];
+
+  function syncCourseCards() {
+    for (const { id, btn } of courseCardButtons) {
+      btn.setAttribute("aria-pressed", String(filterState.course === id));
+    }
+  }
+
+  for (const c of courseCardDefs) {
+    const count =
+      c.id === "all"
+        ? tasks.length
+        : tasks.filter((t) => String(t.assignment.course_id) === c.id).length;
+    const pendingCount =
+      c.id === "all"
+        ? tasks.filter((t) => getEffectiveStatus(t) !== "done").length
+        : tasks.filter(
+            (t) => String(t.assignment.course_id) === c.id && getEffectiveStatus(t) !== "done"
+          ).length;
+
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "ss-course-card";
+
+    const nameEl = document.createElement("div");
+    nameEl.className = "ss-course-card-name";
+    nameEl.textContent = c.name;
+    card.appendChild(nameEl);
+
+    const metaEl = document.createElement("div");
+    metaEl.className = "ss-course-card-meta";
+    metaEl.textContent = `${pendingCount} open / ${count} total`;
+    card.appendChild(metaEl);
+
+    card.addEventListener("click", () => {
+      filterState.course = c.id;
+      syncCourseCards();
+      renderContent();
+    });
+
+    courseCardButtons.push({ id: c.id, btn: card });
+    coursesStrip.appendChild(card);
+  }
+  syncCourseCards();
+  shell.appendChild(coursesStrip);
+
+  // Row 1: Full-width Search. Row 2: Left-aligned Sort & Status dropdowns + List/Kanban toggle.
   const controls = document.createElement("div");
   controls.className = "ss-tasks-controls section-enter";
-  controls.style.setProperty("--stagger", "1");
+  controls.style.setProperty("--stagger", "2");
 
   const searchInput = document.createElement("input");
   searchInput.type = "search";
@@ -102,21 +158,6 @@ export function TasksView({
 
   const filterRow = document.createElement("div");
   filterRow.className = "ss-tasks-filter-row";
-
-  const courseOptions = [
-    { value: "all", label: "All courses" },
-    ...(courses || []).map((c) => ({ value: String(c.id), label: c.name })),
-  ];
-
-  const courseDropdown = GlassDropdown({
-    value: filterState.course,
-    options: courseOptions,
-    ariaLabel: "Filter by course",
-    onChange: (val) => {
-      filterState.course = val;
-      renderContent();
-    },
-  });
 
   const sortDropdown = GlassDropdown({
     value: filterState.sort,
@@ -189,7 +230,6 @@ export function TasksView({
   viewToggle.appendChild(listModeBtn);
   viewToggle.appendChild(kanbanModeBtn);
 
-  filterRow.appendChild(courseDropdown);
   filterRow.appendChild(sortDropdown);
   filterRow.appendChild(statusDropdown);
   filterRow.appendChild(viewToggle);
@@ -200,7 +240,7 @@ export function TasksView({
 
   const listWrap = document.createElement("div");
   listWrap.className = "ss-tasks-list-wrap section-enter";
-  listWrap.style.setProperty("--stagger", "2");
+  listWrap.style.setProperty("--stagger", "3");
   shell.appendChild(listWrap);
 
   function getFilteredSorted(ignoreStatus = false) {
