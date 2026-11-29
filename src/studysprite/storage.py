@@ -66,6 +66,19 @@ CREATE TABLE IF NOT EXISTS chat_messages (
     created_at TEXT NOT NULL,
     FOREIGN KEY(chat_id) REFERENCES chats(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS module_items (
+    id TEXT PRIMARY KEY,
+    course_id INTEGER NOT NULL,
+    course_name TEXT NOT NULL,
+    module_id INTEGER NOT NULL,
+    module_name TEXT NOT NULL,
+    title TEXT NOT NULL,
+    item_type TEXT NOT NULL,
+    html_url TEXT NOT NULL,
+    page_url TEXT NOT NULL,
+    content_text TEXT NOT NULL
+);
 """
 
 
@@ -221,6 +234,60 @@ class StudyStorage:
             )
             for row in rows
         ]
+
+    def save_module_items(self, items: list[dict[str, Any]]) -> None:
+        with self._connect() as conn:
+            conn.execute("DELETE FROM module_items")
+            for it in items:
+                conn.execute(
+                    """
+                    INSERT INTO module_items (
+                        id, course_id, course_name, module_id, module_name,
+                        title, item_type, html_url, page_url, content_text
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(id) DO UPDATE SET
+                        course_id=excluded.course_id,
+                        course_name=excluded.course_name,
+                        module_id=excluded.module_id,
+                        module_name=excluded.module_name,
+                        title=excluded.title,
+                        item_type=excluded.item_type,
+                        html_url=excluded.html_url,
+                        page_url=excluded.page_url
+                    """,
+                    (
+                        str(it["id"]),
+                        int(it["course_id"]),
+                        str(it.get("course_name") or ""),
+                        int(it["module_id"]),
+                        str(it.get("module_name") or ""),
+                        str(it["title"]),
+                        str(it.get("item_type") or "Lesson"),
+                        str(it.get("html_url") or ""),
+                        str(it.get("page_url") or ""),
+                        str(it.get("content_text") or ""),
+                    ),
+                )
+
+    def get_module_items(self, course_id: int | None = None) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            if course_id is not None:
+                rows = conn.execute(
+                    "SELECT * FROM module_items WHERE course_id = ? ORDER BY module_id, id",
+                    (course_id,),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT * FROM module_items ORDER BY course_name, module_id, id"
+                ).fetchall()
+        return [dict(r) for r in rows]
+
+    def update_module_item_content(self, item_id: str, content_text: str) -> None:
+        with self._connect() as conn:
+            conn.execute(
+                "UPDATE module_items SET content_text = ? WHERE id = ?",
+                (content_text, item_id),
+            )
 
     def get_assignments(self, include_submitted: bool = False) -> list[Assignment]:
         query = "SELECT * FROM assignments"

@@ -19,6 +19,7 @@ export const api = {
   getStatus: () => request("/api/status"),
   getTriage: (includeSubmitted = true) =>
     request(`/api/triage?include_submitted=${includeSubmitted ? "1" : "0"}`),
+  getModules: () => request("/api/modules"),
   setTaskStatus: (assignmentId, status) =>
     request(`/api/tasks/${assignmentId}/status`, {
       method: "PUT",

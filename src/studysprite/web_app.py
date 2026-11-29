@@ -149,12 +149,17 @@ def create_app(settings_override: Settings | None = None) -> Starlette:
             with CanvasClient(settings) as canvas:
                 courses = canvas.list_active_courses()
                 assignments: list[Assignment] = []
+                module_items: list[dict[str, Any]] = []
                 for course in courses:
                     assignments.extend(
                         canvas.list_course_assignments(course.id, course_name=course.name)
                     )
+                    module_items.extend(
+                        canvas.list_course_modules(course.id, course_name=course.name)
+                    )
                 announcements = canvas.list_announcements([c.id for c in courses])
             storage.save_sync_snapshot(courses, assignments, announcements)
+            storage.save_module_items(module_items)
         except Exception as exc:
             return JSONResponse({"error": str(exc)}, status_code=502)
 
@@ -164,6 +169,7 @@ def create_app(settings_override: Settings | None = None) -> Starlette:
                     "courses": len(courses),
                     "assignments": len(assignments),
                     "announcements": len(announcements),
+                    "modules": len(module_items),
                 }
             }
         )
@@ -278,6 +284,38 @@ def create_app(settings_override: Settings | None = None) -> Starlette:
                 )
             )
 
+        msg_lower = message.lower()
+        want_all_context = "/context" in msg_lower
+        has_mention = "@" in message
+        if want_all_context or has_mention:
+            mod_items = storage.get_module_items()
+            if want_all_context and mod_items:
+                context_parts.append(
+                    "Synced Lessons & Modules (/context):\n"
+                    + "\n".join(
+                        f"- ({it['course_name']} / {it['module_name']}) {it['title']} [{it['item_type']}]"
+                        for it in mod_items[:40]
+                    )
+                )
+            if has_mention and mod_items:
+                matched_mods = [
+                    it for it in mod_items if f"@{it['title'].lower()}" in msg_lower
+                ]
+                if matched_mods:
+                    with CanvasClient(settings) as canvas:
+                        mod_lines: list[str] = []
+                        for it in matched_mods[:6]:
+                            body = it.get("content_text") or ""
+                            if not body and it.get("page_url"):
+                                body = canvas.get_page_body(int(it["course_id"]), str(it["page_url"]))
+                                if body:
+                                    storage.update_module_item_content(str(it["id"]), body[:4000])
+                            snippet = f": {body[:1200]}" if body else ""
+                            mod_lines.append(
+                                f"- ({it['course_name']} / {it['module_name']}) {it['title']} [{it['item_type']}]{snippet}"
+                            )
+                    context_parts.append("Mentioned Lessons & Modules:\n" + "\n".join(mod_lines))
+
         context_text = "\n\n".join(context_parts) or "No Canvas data synced yet."
         convo_section = f"Recent Conversation:\n{history_block}\n\n" if history_block else ""
         full_prompt = (
@@ -312,6 +350,13 @@ def create_app(settings_override: Settings | None = None) -> Starlette:
         if not ok:
             return JSONResponse({"error": "Assignment not found."}, status_code=404)
         return JSONResponse({"updated": True, "assignment_id": assignment_id, "status": status_val})
+
+    async def api_modules(request: Request) -> JSONResponse:
+        if denied := _check_access_key(request):
+            return denied
+        settings = _resolve_settings(settings_override)
+        storage = StudyStorage(settings.db_path)
+        return JSONResponse({"items": storage.get_module_items()})
 
     async def api_list_chats(request: Request) -> JSONResponse:
         if denied := _check_access_key(request):
@@ -447,6 +492,7 @@ def create_app(settings_override: Settings | None = None) -> Starlette:
         Route("/", index, methods=["GET"]),
         Route("/api/status", api_status, methods=["GET"]),
         Route("/api/triage", api_triage, methods=["GET"]),
+        Route("/api/modules", api_modules, methods=["GET"]),
         Route("/api/sync", api_sync, methods=["POST"]),
         Route("/api/scaffold/{assignment_id:int}", api_scaffold, methods=["POST"]),
         Route("/api/workspace/{course_slug}/{assignment_slug}", api_get_workspace, methods=["GET"]),

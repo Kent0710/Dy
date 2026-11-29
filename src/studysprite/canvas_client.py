@@ -248,3 +248,73 @@ class CanvasClient:
                 )
             )
         return announcements
+
+    def list_course_modules(self, course_id: int, course_name: str = "") -> list[dict[str, Any]]:
+        """Fetch Canvas modules and lesson items for a course, returning [] if disabled."""
+        try:
+            raw_modules = self._get_paginated(
+                f"/courses/{course_id}/modules",
+                params={"include[]": "items", "per_page": 50},
+                max_pages=4,
+            )
+        except Exception:
+            return []
+
+        results: list[dict[str, Any]] = []
+        for mod in raw_modules:
+            if "id" not in mod or "name" not in mod:
+                continue
+            mod_id = int(mod["id"])
+            mod_name = str(mod["name"]).strip()
+            items = mod.get("items") or []
+            if not items:
+                results.append(
+                    {
+                        "id": f"mod-{mod_id}",
+                        "course_id": course_id,
+                        "course_name": course_name,
+                        "module_id": mod_id,
+                        "module_name": mod_name,
+                        "title": mod_name,
+                        "item_type": "Module",
+                        "html_url": "",
+                        "page_url": "",
+                        "content_text": "",
+                    }
+                )
+                continue
+            for it in items:
+                it_id = it.get("id")
+                title = str(it.get("title") or "").strip()
+                if not it_id or not title:
+                    continue
+                results.append(
+                    {
+                        "id": f"item-{it_id}",
+                        "course_id": course_id,
+                        "course_name": course_name,
+                        "module_id": mod_id,
+                        "module_name": mod_name,
+                        "title": title,
+                        "item_type": str(it.get("type") or "Lesson"),
+                        "html_url": str(it.get("html_url") or ""),
+                        "page_url": str(it.get("page_url") or ""),
+                        "content_text": "",
+                    }
+                )
+        return results
+
+    def get_page_body(self, course_id: int, page_url: str) -> str:
+        """Fetch and strip HTML body of a Canvas wiki page lesson."""
+        if not page_url:
+            return ""
+        try:
+            resp = self._client.get(f"/courses/{course_id}/pages/{page_url}")
+            if resp.status_code >= 400:
+                return ""
+            data = resp.json()
+            if isinstance(data, dict):
+                return strip_html(data.get("body"))
+        except Exception:
+            return ""
+        return ""

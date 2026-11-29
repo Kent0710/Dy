@@ -44,6 +44,7 @@ export function AgentChat({
   sending,
   streamingText,
   flowSteps,
+  modules = [],
   status,
   onSend,
   onStop,
@@ -177,6 +178,7 @@ export function AgentChat({
     shell.appendChild(
       ChatComposer({
         sending,
+        modules,
         onSend,
         onStop,
       })

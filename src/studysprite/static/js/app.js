@@ -16,6 +16,7 @@ const state = {
   status: null,
   courses: [],
   tasks: [],
+  modules: [],
   selectedCourseId: null,
   chats: [],
   activeChatId: null,
@@ -132,15 +133,17 @@ async function handleWorkTask(item) {
 }
 
 async function refreshServerState() {
-  const [status, chatsRes, triageRes] = await Promise.all([
+  const [status, chatsRes, triageRes, modulesRes] = await Promise.all([
     api.getStatus(),
     api.listChats(),
     api.getTriage(true),
+    api.getModules().catch(() => ({ items: [] })),
   ]);
   state.status = status;
   state.chats = chatsRes.chats || [];
   state.courses = triageRes.courses || [];
   state.tasks = triageRes.items || [];
+  state.modules = modulesRes.items || [];
 }
 
 async function handleSync() {
@@ -321,6 +324,7 @@ function render() {
         sending: activeSending,
         streamingText: state.streamingByChat[state.activeChatId] || "",
         flowSteps: state.flowByChat[state.activeChatId] || [],
+        modules: state.modules,
         status: state.status,
         onSend: handleSend,
         onStop: () => handleStop(state.activeChatId),
