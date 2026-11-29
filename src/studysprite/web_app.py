@@ -394,7 +394,7 @@ def create_app(settings_override: Settings | None = None) -> Starlette:
 
         async def _async_event_stream():
             yield f"data: {json.dumps({'chat_id': chat_id, 'title': title})}\n\n"
-            yield f"data: {json.dumps({'step': 'Searching local Canvas context'})}\n\n"
+            yield f"data: {json.dumps({'step': 'Checking your Canvas context'})}\n\n"
 
             full_prompt, _ = _build_chat_prompt(settings, message, raw_history)
             send_stream, receive_stream = anyio.create_memory_object_stream[dict[str, Any]](32)

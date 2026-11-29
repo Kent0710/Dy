@@ -27,6 +27,15 @@ def _extract_text_from_chunk(body: dict) -> str:
     return "".join(str(p.get("text", "")) for p in parts if p.get("text"))
 
 
+_FRIENDLY_TOOL_STEPS = {
+    "sync_canvas": "Syncing Canvas updates",
+    "triage_upcoming": "Checking upcoming deadlines",
+    "scaffold_assignment": "Preparing your workspace",
+    "search_local_notes": "Searching your course notes",
+    "get_assignment_details": "Reading assignment details",
+}
+
+
 class GeminiClient:
     """Minimal REST client for Google Gemini (`v1beta`)."""
 
@@ -182,7 +191,11 @@ class GeminiClient:
 
         for step_idx in range(max_steps):
             if on_step:
-                on_step("Reasoning" if step_idx == 0 else "Synthesizing results")
+                on_step(
+                    "Thinking through your request"
+                    if step_idx == 0
+                    else "Pulling everything together"
+                )
             payload: dict[str, Any] = {
                 "contents": contents,
                 "tools": [{"functionDeclarations": tool_declarations}],
@@ -195,7 +208,7 @@ class GeminiClient:
                 if resp.status_code in _FALLBACK_STATUSES and target_model != FALLBACK_GEMINI_MODEL:
                     target_model = FALLBACK_GEMINI_MODEL
                     if on_step:
-                        on_step("Retrying request")
+                        on_step("Optimizing response")
                     resp = self._client.post(
                         f"/models/{target_model}:generateContent", json=payload
                     )
@@ -204,7 +217,7 @@ class GeminiClient:
                     raise
                 target_model = FALLBACK_GEMINI_MODEL
                 if on_step:
-                    on_step("Retrying request")
+                    on_step("Optimizing response")
                 resp = self._client.post(f"/models/{target_model}:generateContent", json=payload)
 
             resp.raise_for_status()
@@ -219,7 +232,7 @@ class GeminiClient:
 
             if not function_calls:
                 if on_step:
-                    on_step("Drafting response")
+                    on_step("Writing your answer")
                 text = "".join(str(p.get("text", "")) for p in parts if p.get("text")).strip()
                 return text, tools_used
 
@@ -230,7 +243,7 @@ class GeminiClient:
                 fn_args = fc.get("args") or {}
                 tools_used.append(fn_name)
                 if on_step:
-                    on_step(f"Running {fn_name}")
+                    on_step(_FRIENDLY_TOOL_STEPS.get(fn_name, "Checking your Canvas data"))
                 try:
                     result = tool_executor(fn_name, fn_args)
                 except Exception as exc:  # pragma: no cover - defensive tool error wrapper
