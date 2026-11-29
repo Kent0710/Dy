@@ -4,11 +4,13 @@
  */
 
 const V = new URL(import.meta.url).search;
-const [{ ChatComposer }, { ChatMessage }, { StudySpriteMascot3D }] = await Promise.all([
-  import(`./ChatComposer.js${V}`),
-  import(`./ChatMessage.js${V}`),
-  import(`./StudySpriteMascot3D.js${V}`),
-]);
+const [{ ChatComposer }, { ChatMessage }, { StudySpriteMascot3D }, { CHAT_ICON_SVG, TASK_ICON_SVG }] =
+  await Promise.all([
+    import(`./ChatComposer.js${V}`),
+    import(`./ChatMessage.js${V}`),
+    import(`./StudySpriteMascot3D.js${V}`),
+    import(`./NavSidebar.js${V}`),
+  ]);
 
 const STARTER_PROMPTS = [
   {
@@ -120,7 +122,7 @@ export function AgentChat({
     chatCard.type = "button";
     chatCard.className = "ss-prompt-item";
     chatCard.innerHTML = `
-      <span class="ss-prompt-title">Chat</span>
+      <span class="ss-prompt-title">${CHAT_ICON_SVG}<span>Chat</span></span>
       <span class="ss-prompt-body">Start a general conversation about your courses, deadlines, or study plans.</span>
     `;
     chatCard.addEventListener("click", onEnterChat);
@@ -130,7 +132,7 @@ export function AgentChat({
     tasksCard.type = "button";
     tasksCard.className = "ss-prompt-item";
     tasksCard.innerHTML = `
-      <span class="ss-prompt-title">Tasks</span>
+      <span class="ss-prompt-title">${TASK_ICON_SVG}<span>Tasks</span></span>
       <span class="ss-prompt-body">Browse ${pendingCount} synced Canvas assignments and click Work to tackle them on the go.</span>
     `;
     tasksCard.addEventListener("click", onOpenTasks);

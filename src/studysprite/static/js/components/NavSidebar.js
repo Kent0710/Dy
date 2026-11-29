@@ -1,9 +1,9 @@
 /* Sidebar component: Title, Description, Chats, Sync ONLY */
 
-const CHAT_ICON_SVG =
+export const CHAT_ICON_SVG =
   '<svg class="ss-chat-nav-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.5h11a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H6.5l-3 2.5v-2.5h-1a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z"/></svg>';
 
-const TASK_ICON_SVG =
+export const TASK_ICON_SVG =
   '<svg class="ss-chat-nav-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M5.5 8.2l1.8 1.8 3.4-3.6"/></svg>';
 
 export function NavSidebar({
