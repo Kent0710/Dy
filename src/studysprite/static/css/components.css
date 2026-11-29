@@ -230,14 +230,7 @@ body {
   height: 100%;
   overflow-y: auto;
   padding: var(--space-6) var(--space-8) var(--space-10);
-  max-width: 780px;
   width: 100%;
-  margin: 0 auto;
-  transition: max-width 240ms var(--ease-out-expo);
-}
-
-.ss-tasks-shell-wide {
-  max-width: 1080px;
 }
 
 .ss-topbar {
