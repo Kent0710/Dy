@@ -87,9 +87,27 @@ async function handleWorkTask(item) {
   state.route = "chat";
   state.activeChatId = null;
   const course = item.assignment.course_name || "my course";
-  const prompt =
-    `Let's work on "${item.assignment.name}" (assignment_id=${item.assignment.id}) for ${course}. ` +
-    `Scaffold its workspace on disk if needed, read its brief, and give me a clear step-by-step plan to get started.`;
+  const status =
+    item.assignment.task_status && item.assignment.task_status !== "pending"
+      ? item.assignment.task_status
+      : item.assignment.has_submitted
+        ? "done"
+        : "pending";
+
+  let prompt;
+  if (status === "done") {
+    prompt =
+      `Let's review "${item.assignment.name}" (assignment_id=${item.assignment.id}) for ${course}. ` +
+      `Read its workspace brief and notes, summarize key takeaways, and help me double-check everything.`;
+  } else if (status === "in_progress") {
+    prompt =
+      `Let's continue working on "${item.assignment.name}" (assignment_id=${item.assignment.id}) for ${course}. ` +
+      `Read its workspace brief and my notes on disk, and help me with the next steps.`;
+  } else {
+    prompt =
+      `Let's work on "${item.assignment.name}" (assignment_id=${item.assignment.id}) for ${course}. ` +
+      `Scaffold its workspace on disk if needed, read its brief, and give me a clear step-by-step plan to get started.`;
+  }
   await handleSend(prompt);
 }
 

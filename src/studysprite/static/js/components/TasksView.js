@@ -27,6 +27,12 @@ function getEffectiveStatus(item) {
   return item.assignment.has_submitted ? "done" : "pending";
 }
 
+function getActionLabel(status) {
+  if (status === "done") return "Review";
+  if (status === "in_progress") return "Continue";
+  return "Work";
+}
+
 export function TasksView({
   tasks,
   courses,
@@ -285,8 +291,9 @@ export function TasksView({
       const rowActions = document.createElement("div");
       rowActions.className = "ss-task-actions";
 
+      const effStatus = getEffectiveStatus(item);
       const rowStatusDropdown = GlassDropdown({
-        value: getEffectiveStatus(item),
+        value: effStatus,
         align: "right",
         options: KANBAN_COLUMNS.map((c) => ({ value: c.key, label: c.label })),
         ariaLabel: `Status for ${item.assignment.name}`,
@@ -299,8 +306,8 @@ export function TasksView({
 
       const workBtn = document.createElement("button");
       workBtn.type = "button";
-      workBtn.className = "ss-btn ss-btn-primary";
-      workBtn.textContent = "Work";
+      workBtn.className = "ss-btn";
+      workBtn.textContent = getActionLabel(effStatus);
       workBtn.addEventListener("click", () => onWorkTask(item));
 
       rowActions.appendChild(rowStatusDropdown);
@@ -399,8 +406,8 @@ export function TasksView({
           footerEl.className = "ss-kanban-card-footer";
           const workBtn = document.createElement("button");
           workBtn.type = "button";
-          workBtn.className = "ss-btn ss-btn-primary";
-          workBtn.textContent = "Work";
+          workBtn.className = "ss-btn";
+          workBtn.textContent = getActionLabel(col.key);
           workBtn.addEventListener("click", () => onWorkTask(item));
           footerEl.appendChild(workBtn);
           card.appendChild(footerEl);
