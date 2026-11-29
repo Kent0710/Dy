@@ -1141,16 +1141,36 @@ body {
   }
 
   .ss-chat-scroll {
-    padding: var(--space-4) var(--space-3) var(--space-4);
+    padding: var(--space-3) var(--space-3) 88px;
+  }
+
+  .ss-chat-welcome {
+    padding: 0 0 var(--space-4);
+  }
+
+  .ss-welcome-mascot {
+    margin-bottom: var(--space-1);
+  }
+
+  .ss-welcome-title {
+    margin-bottom: var(--space-5);
   }
 
   .ss-composer-dock {
     padding: var(--space-2) var(--space-3) var(--space-3);
   }
 
-  .ss-prompt-grid,
   .ss-tasks-controls {
     grid-template-columns: 1fr;
+  }
+
+  .ss-prompt-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  .ss-prompt-item {
+    padding: var(--space-3);
   }
 
   .ss-kanban-board {
