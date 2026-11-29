@@ -74,6 +74,14 @@ export function NavSidebar({
 
   mobileHeader.appendChild(toggleBtn);
 
+  const mobileBrand = document.createElement("button");
+  mobileBrand.type = "button";
+  mobileBrand.className = "ss-mobile-header-brand";
+  mobileBrand.setAttribute("aria-label", "StudySprite Home");
+  mobileBrand.textContent = "StudySprite";
+  mobileBrand.addEventListener("click", onGoHome);
+  mobileHeader.appendChild(mobileBrand);
+
   const mobileActions = document.createElement("div");
   mobileActions.className = "ss-mobile-header-actions";
 

@@ -1211,6 +1211,21 @@ body {
     transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease;
   }
 
+  .ss-mobile-header-brand {
+    appearance: none;
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    font-size: var(--text-base);
+    font-weight: 600;
+    color: var(--ink-primary);
+    cursor: pointer;
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 4px 8px;
+  }
+
   .ss-mobile-header-actions {
     display: flex;
     align-items: center;
