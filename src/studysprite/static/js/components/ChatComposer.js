@@ -10,7 +10,7 @@ export function ChatComposer({ sending, onSend, onStop }) {
   const textarea = document.createElement("textarea");
   textarea.className = "ss-composer-input";
   textarea.rows = 1;
-  textarea.placeholder = "Message StudySprite...";
+  textarea.placeholder = "Message Dy...";
 
   const autoResize = () => {
     textarea.style.height = "auto";

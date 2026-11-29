@@ -64,8 +64,8 @@ export function NavSidebar({
   const mobileBrand = document.createElement("button");
   mobileBrand.type = "button";
   mobileBrand.className = "ss-mobile-header-brand";
-  mobileBrand.setAttribute("aria-label", "StudySprite Home");
-  mobileBrand.textContent = "StudySprite";
+  mobileBrand.setAttribute("aria-label", "Dy Home");
+  mobileBrand.textContent = "Dy";
   mobileBrand.addEventListener("click", onGoHome);
 
   mobileHeader.appendChild(mobileBrand);
@@ -80,10 +80,10 @@ export function NavSidebar({
   const brand = document.createElement("button");
   brand.type = "button";
   brand.className = "ss-brand";
-  brand.setAttribute("aria-label", "StudySprite Home");
+  brand.setAttribute("aria-label", "Dy Home");
   brand.innerHTML = `
-    <span class="ss-brand-title">StudySprite</span>
-    <span class="ss-brand-sub">Canvas Personal Agent</span>
+    <span class="ss-brand-title">Dy</span>
+    <span class="ss-brand-sub">My Personal Canvas LMS Agent</span>
   `;
   brand.addEventListener("click", () => {
     setOpen(false);

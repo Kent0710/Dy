@@ -120,7 +120,7 @@ export function AgentChat({
     const heading = document.createElement("h1");
     heading.className = "ss-welcome-title section-enter";
     heading.style.setProperty("--stagger", "1");
-    heading.textContent = "Ask StudySprite anything.";
+    heading.textContent = "Ask Dy anything.";
     empty.appendChild(heading);
 
     const grid = document.createElement("div");
