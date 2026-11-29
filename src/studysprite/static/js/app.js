@@ -111,15 +111,15 @@ async function handleWorkTask(item) {
   if (status === "done") {
     prompt =
       `Let's review "${item.assignment.name}" (assignment_id=${item.assignment.id}) for ${course}. ` +
-      `Read its workspace brief and notes, summarize key takeaways, and help me double-check everything.`;
+      `Check any synced details and notes, summarize the key takeaways, and ask what I'd like to double-check together.`;
   } else if (status === "in_progress") {
     prompt =
       `Let's continue working on "${item.assignment.name}" (assignment_id=${item.assignment.id}) for ${course}. ` +
-      `Read its workspace brief and my notes on disk, and help me with the next steps.`;
+      `Check our saved progress and details, summarize where we left off, and invite me to paste or share what we're tackling next so we can work on it together.`;
   } else {
     prompt =
-      `Let's work on "${item.assignment.name}" (assignment_id=${item.assignment.id}) for ${course}. ` +
-      `Scaffold its workspace on disk if needed, read its brief, and give me a clear step-by-step plan to get started.`;
+      `Let's work together on "${item.assignment.name}" (assignment_id=${item.assignment.id}) for ${course}. ` +
+      `Sync/prepare its workspace silently in the background, summarize what Canvas says about it, and invite me to paste any questions, readings, or rubric details here so we can solve and draft it together.`;
   }
   await handleSend(prompt, { chatId: taskChatId, title: item.assignment.name });
 }
