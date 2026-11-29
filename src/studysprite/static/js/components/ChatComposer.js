@@ -1,50 +1,48 @@
-/* Reusable sticky bottom chat composer component */
+/* Reusable single-row auto-expanding chat composer (no model label) */
 
-export function ChatComposer({ sending, modelName, onSend }) {
+export function ChatComposer({ sending, onSend }) {
   const dock = document.createElement("div");
   dock.className = "ss-composer-dock";
 
   const form = document.createElement("form");
-  form.className = "ss-composer-box";
+  form.className = "ss-composer-box ss-composer-row";
 
   const textarea = document.createElement("textarea");
   textarea.className = "ss-composer-input";
-  textarea.rows = 2;
+  textarea.rows = 1;
   textarea.placeholder = "Message StudySprite...";
   textarea.disabled = Boolean(sending);
+
+  const autoResize = () => {
+    textarea.style.height = "auto";
+    textarea.style.height = `${Math.min(textarea.scrollHeight, 160)}px`;
+  };
 
   const submitCurrent = () => {
     const val = textarea.value.trim();
     if (val && !sending) {
       textarea.value = "";
+      textarea.style.height = "auto";
       onSend(val);
     }
   };
 
+  textarea.addEventListener("input", autoResize);
   textarea.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       submitCurrent();
     }
   });
-  form.appendChild(textarea);
-
-  const bar = document.createElement("div");
-  bar.className = "ss-composer-bar";
-
-  const meta = document.createElement("span");
-  meta.className = "ss-meta-caption";
-  meta.textContent = modelName || "gemma-4-31b-it";
 
   const sendBtn = document.createElement("button");
   sendBtn.type = "submit";
-  sendBtn.className = "ss-btn ss-btn-primary";
+  sendBtn.className = "ss-btn ss-btn-primary ss-composer-send";
   sendBtn.disabled = Boolean(sending);
   sendBtn.textContent = sending ? "Sending..." : "Send";
 
-  bar.appendChild(meta);
-  bar.appendChild(sendBtn);
-  form.appendChild(bar);
+  form.appendChild(textarea);
+  form.appendChild(sendBtn);
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();

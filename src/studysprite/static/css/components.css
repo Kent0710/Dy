@@ -411,10 +411,11 @@ body {
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
   background: var(--bg-canvas);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
   display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  flex-direction: row;
+  align-items: flex-end;
+  gap: var(--space-3);
   transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
 }
 
@@ -424,7 +425,8 @@ body {
 }
 
 .ss-composer-input {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   border: none;
   background: transparent;
   color: var(--ink-primary);
@@ -432,20 +434,17 @@ body {
   font-size: var(--text-base);
   line-height: 1.5;
   resize: none;
-  padding: 2px 0;
+  padding: 6px 0;
+  max-height: 160px;
+  overflow-y: auto;
 }
 
 .ss-composer-input:focus {
   outline: none;
 }
 
-.ss-composer-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--border-hairline);
+.ss-composer-send {
+  flex-shrink: 0;
 }
 
 .ss-status-line {
