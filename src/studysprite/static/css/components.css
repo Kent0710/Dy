@@ -244,7 +244,7 @@ body {
   );
   filter: blur(42px);
   opacity: 0.9;
-  animation: ss-ambient-glow 18s ease-in-out infinite;
+  animation: ss-ambient-glow 20s ease-in-out infinite;
 }
 
 .ss-chat-scroll {

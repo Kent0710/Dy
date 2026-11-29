@@ -103,16 +103,20 @@
 @keyframes ss-ambient-glow {
   0%,
   100% {
-    transform: translate(-50%, -50%) rotate(0deg) scale(1);
-    border-radius: 42% 58% 63% 37% / 44% 39% 61% 56%;
+    transform: translate(-82%, -72%) rotate(0deg) scaleX(1.16) scaleY(0.8);
+    border-radius: 28% 72% 46% 54% / 68% 30% 70% 32%;
   }
-  33% {
-    transform: translate(-46%, -53%) rotate(120deg) scale(1.06);
-    border-radius: 57% 43% 39% 61% / 53% 62% 38% 47%;
+  25% {
+    transform: translate(-18%, -66%) rotate(75deg) scaleX(0.82) scaleY(1.18);
+    border-radius: 66% 34% 28% 72% / 36% 70% 30% 64%;
   }
-  66% {
-    transform: translate(-54%, -47%) rotate(240deg) scale(0.96);
-    border-radius: 38% 62% 54% 46% / 60% 42% 58% 40%;
+  50% {
+    transform: translate(-22%, -24%) rotate(165deg) scaleX(1.22) scaleY(0.76);
+    border-radius: 34% 66% 72% 28% / 74% 38% 62% 26%;
+  }
+  75% {
+    transform: translate(-78%, -28%) rotate(255deg) scaleX(0.8) scaleY(1.2);
+    border-radius: 70% 30% 38% 62% / 28% 64% 36% 72%;
   }
 }
 
