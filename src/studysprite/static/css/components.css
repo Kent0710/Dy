@@ -681,12 +681,29 @@ body {
   );
 }
 
+.ss-chat-shell:has(.ss-chat-topbar)::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 112px;
+  pointer-events: none;
+  z-index: 12;
+  background: linear-gradient(
+    to top,
+    var(--bg-canvas) 0%,
+    rgba(25, 25, 25, 0.82) 52%,
+    transparent 100%
+  );
+}
+
 .ss-chat-scroll {
   position: relative;
   z-index: 1;
   flex: 1;
   overflow-y: auto;
-  padding: calc(var(--space-12) + var(--space-4)) var(--space-6) var(--space-6);
+  padding: calc(var(--space-12) + var(--space-4)) var(--space-6) 104px;
   display: flex;
   flex-direction: column;
 }
@@ -884,15 +901,22 @@ body {
   margin: var(--space-5) 0;
 }
 
-/* Sticky Bottom Composer */
+/* Sticky Bottom Composer (floating over bottom fade) */
 .ss-composer-dock {
-  position: relative;
-  z-index: 1;
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 15;
   width: 100%;
   max-width: 768px;
-  margin: 0 auto;
   padding: var(--space-3) var(--space-6) var(--space-6);
   background: transparent;
+  pointer-events: none;
+}
+
+.ss-composer-dock .ss-composer-box {
+  pointer-events: auto;
 }
 
 .ss-composer-box {
