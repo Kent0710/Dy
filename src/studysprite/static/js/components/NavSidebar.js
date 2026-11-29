@@ -32,6 +32,17 @@ export function NavSidebar({
   const scrim = document.createElement("div");
   scrim.className = "ss-sidebar-scrim";
 
+  const desktopReopenBtn = document.createElement("button");
+  desktopReopenBtn.type = "button";
+  desktopReopenBtn.className = "ss-btn ss-btn-icon ss-sidebar-toggle ss-sidebar-reopen";
+  desktopReopenBtn.setAttribute("aria-label", "Open sidebar");
+  desktopReopenBtn.title = "Open sidebar";
+  desktopReopenBtn.innerHTML = SIDEBAR_ICON_SVG;
+  desktopReopenBtn.addEventListener("click", () => {
+    const layout = aside.closest(".ss-layout");
+    if (layout) layout.classList.remove("is-sidebar-collapsed");
+  });
+
   const mobileHeader = document.createElement("header");
   mobileHeader.className = "ss-mobile-header";
 
@@ -102,9 +113,16 @@ export function NavSidebar({
   const drawerCloseBtn = document.createElement("button");
   drawerCloseBtn.type = "button";
   drawerCloseBtn.className = "ss-btn ss-btn-icon ss-sidebar-toggle ss-drawer-close is-open";
-  drawerCloseBtn.setAttribute("aria-label", "Close chats sidebar");
+  drawerCloseBtn.setAttribute("aria-label", "Toggle chats sidebar");
   drawerCloseBtn.innerHTML = SIDEBAR_ICON_SVG;
-  drawerCloseBtn.addEventListener("click", () => setOpen(false));
+  drawerCloseBtn.addEventListener("click", () => {
+    if (window.innerWidth <= 768) {
+      setOpen(false);
+    } else {
+      const layout = aside.closest(".ss-layout");
+      if (layout) layout.classList.toggle("is-sidebar-collapsed");
+    }
+  });
   brandRow.appendChild(drawerCloseBtn);
 
   top.appendChild(brandRow);
@@ -208,6 +226,7 @@ export function NavSidebar({
   aside.appendChild(footer);
 
   frag.appendChild(mobileHeader);
+  frag.appendChild(desktopReopenBtn);
   frag.appendChild(scrim);
   frag.appendChild(aside);
   return frag;
