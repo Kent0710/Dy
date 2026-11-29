@@ -85,7 +85,7 @@ export function NavSidebar({
     <img src="/static/icon.png" alt="" class="ss-brand-icon" />
     <span class="ss-brand-text">
       <span class="ss-brand-title">Dy</span>
-      <span class="ss-brand-sub">My Personal Canvas LMS Agent</span>
+      <span class="ss-brand-sub">Personal Canvas LMS Agent</span>
     </span>
   `;
   brand.addEventListener("click", () => {

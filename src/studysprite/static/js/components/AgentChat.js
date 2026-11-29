@@ -71,7 +71,7 @@ export function AgentChat({
     const mascotWrap = document.createElement("div");
     mascotWrap.className = "ss-welcome-mascot section-enter";
     mascotWrap.style.setProperty("--stagger", "0");
-    mascotWrap.appendChild(StudySpriteMascot3D({ size: 148 }));
+    mascotWrap.appendChild(StudySpriteMascot3D({ size: 184 }));
     empty.appendChild(mascotWrap);
 
     const heading = document.createElement("h1");
@@ -114,7 +114,7 @@ export function AgentChat({
     const mascotWrap = document.createElement("div");
     mascotWrap.className = "ss-welcome-mascot section-enter";
     mascotWrap.style.setProperty("--stagger", "0");
-    mascotWrap.appendChild(StudySpriteMascot3D({ size: 128 }));
+    mascotWrap.appendChild(StudySpriteMascot3D({ size: 156 }));
     empty.appendChild(mascotWrap);
 
     const heading = document.createElement("h1");
