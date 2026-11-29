@@ -103,13 +103,16 @@
 @keyframes ss-ambient-glow {
   0%,
   100% {
-    transform: translate3d(-6%, -4%, 0) scale(1);
+    transform: translate(-50%, -50%) rotate(0deg) scale(1);
+    border-radius: 42% 58% 63% 37% / 44% 39% 61% 56%;
   }
   33% {
-    transform: translate3d(7%, 3%, 0) scale(1.06);
+    transform: translate(-46%, -53%) rotate(120deg) scale(1.06);
+    border-radius: 57% 43% 39% 61% / 53% 62% 38% 47%;
   }
   66% {
-    transform: translate3d(-3%, 6%, 0) scale(0.97);
+    transform: translate(-54%, -47%) rotate(240deg) scale(0.96);
+    border-radius: 38% 62% 54% 46% / 60% 42% 58% 40%;
   }
 }
 
