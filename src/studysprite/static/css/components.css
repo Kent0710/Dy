@@ -265,6 +265,8 @@ body {
 }
 
 .ss-tasks-controls {
+  position: relative;
+  z-index: 25;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -283,9 +285,136 @@ body {
   gap: var(--space-2);
 }
 
-.ss-tasks-filter-row .ss-control-select {
-  width: auto;
-  min-width: 148px;
+/* Custom Liquid Glass Dropdown */
+.ss-dropdown {
+  position: relative;
+  display: inline-block;
+}
+
+.ss-dropdown-trigger {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--glass-bg);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  color: var(--ink-primary);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  padding: 7px var(--space-3);
+  cursor: pointer;
+  transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, transform var(--dur-fast) ease;
+}
+
+.ss-dropdown-trigger:hover {
+  background: var(--glass-bg-hover);
+  border-color: var(--border-strong);
+}
+
+.ss-dropdown-trigger:active {
+  transform: scale(0.985);
+}
+
+.ss-dropdown.is-open .ss-dropdown-trigger {
+  background: var(--glass-bg-hover);
+  border-color: var(--ink-primary);
+}
+
+.ss-dropdown-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 240px;
+}
+
+.ss-dropdown-chevron {
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid var(--ink-secondary);
+  border-bottom: 1.5px solid var(--ink-secondary);
+  transform: translateY(-1.5px) rotate(45deg);
+  transition: transform 200ms var(--ease-out-expo);
+  flex-shrink: 0;
+}
+
+.ss-dropdown.is-open .ss-dropdown-chevron {
+  transform: translateY(1.5px) rotate(225deg);
+}
+
+.ss-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 100%;
+  max-width: 280px;
+  padding: 4px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background: rgba(28, 28, 30, 0.86);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-4px) scale(0.97);
+  transform-origin: top left;
+  transition: opacity 180ms var(--ease-out-expo), transform 180ms var(--ease-out-expo), visibility 180ms;
+  z-index: 40;
+}
+
+.ss-dropdown-menu-right {
+  left: auto;
+  right: 0;
+  transform-origin: top right;
+}
+
+.ss-dropdown.is-open .ss-dropdown-menu {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.ss-dropdown-option {
+  appearance: none;
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  color: var(--ink-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.ss-dropdown-option:hover {
+  background: var(--bg-hover);
+  color: var(--ink-primary);
+}
+
+.ss-dropdown-option[aria-selected="true"] {
+  background: var(--bg-active);
+  color: var(--ink-primary);
+  font-weight: 550;
+}
+
+.ss-task-card:has(.ss-dropdown.is-open) {
+  position: relative;
+  z-index: 30;
 }
 
 .ss-task-actions {
@@ -293,11 +422,6 @@ body {
   align-items: center;
   gap: var(--space-2);
   flex-shrink: 0;
-}
-
-.ss-task-status-select {
-  width: auto;
-  padding: 7px var(--space-3);
 }
 
 .ss-control-input,

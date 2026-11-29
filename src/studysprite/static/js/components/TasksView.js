@@ -1,4 +1,7 @@
-/* Reusable Canvas Tasks view with full-width Search, left-aligned filters, and per-task Status toggle */
+/* Reusable Canvas Tasks view with full-width Search, custom GlassDropdowns, and per-task Status */
+
+const V = new URL(import.meta.url).search;
+const { GlassDropdown } = await import(`./GlassDropdown.js${V}`);
 
 function formatDue(item) {
   if (item.assignment.has_submitted) return "Submitted";
@@ -72,7 +75,7 @@ export function TasksView({
   topbar.appendChild(actions);
   shell.appendChild(topbar);
 
-  // Row 1: Full-width Search. Row 2: Left-aligned Filter, Sort, Status.
+  // Row 1: Full-width Search. Row 2: Left-aligned custom GlassDropdowns.
   const controls = document.createElement("div");
   controls.className = "ss-tasks-controls section-enter";
   controls.style.setProperty("--stagger", "1");
@@ -85,43 +88,56 @@ export function TasksView({
   const filterRow = document.createElement("div");
   filterRow.className = "ss-tasks-filter-row";
 
-  const courseSelect = document.createElement("select");
-  courseSelect.className = "ss-control-select";
-  courseSelect.setAttribute("aria-label", "Filter by course");
-  const allCourseOpt = document.createElement("option");
-  allCourseOpt.value = "all";
-  allCourseOpt.textContent = "All courses";
-  courseSelect.appendChild(allCourseOpt);
-  for (const c of courses || []) {
-    const opt = document.createElement("option");
-    opt.value = String(c.id);
-    opt.textContent = c.name;
-    courseSelect.appendChild(opt);
-  }
+  const courseOptions = [
+    { value: "all", label: "All courses" },
+    ...(courses || []).map((c) => ({ value: String(c.id), label: c.name })),
+  ];
 
-  const sortSelect = document.createElement("select");
-  sortSelect.className = "ss-control-select";
-  sortSelect.setAttribute("aria-label", "Sort tasks");
-  sortSelect.innerHTML = `
-    <option value="priority">Sort: Priority</option>
-    <option value="due">Sort: Due soonest</option>
-    <option value="points">Sort: Highest points</option>
-    <option value="name">Sort: Name</option>
-  `;
+  const courseDropdown = GlassDropdown({
+    value: filterState.course,
+    options: courseOptions,
+    ariaLabel: "Filter by course",
+    onChange: (val) => {
+      filterState.course = val;
+      renderList();
+    },
+  });
 
-  const statusSelect = document.createElement("select");
-  statusSelect.className = "ss-control-select";
-  statusSelect.setAttribute("aria-label", "Filter by status");
-  statusSelect.innerHTML = `
-    <option value="pending">Status: Pending</option>
-    <option value="in_progress">Status: In Progress</option>
-    <option value="done">Status: Done</option>
-    <option value="all">Status: All</option>
-  `;
+  const sortDropdown = GlassDropdown({
+    value: filterState.sort,
+    labelPrefix: "Sort: ",
+    options: [
+      { value: "priority", label: "Priority" },
+      { value: "due", label: "Due soonest" },
+      { value: "points", label: "Highest points" },
+      { value: "name", label: "Name" },
+    ],
+    ariaLabel: "Sort tasks",
+    onChange: (val) => {
+      filterState.sort = val;
+      renderList();
+    },
+  });
 
-  filterRow.appendChild(courseSelect);
-  filterRow.appendChild(sortSelect);
-  filterRow.appendChild(statusSelect);
+  const statusDropdown = GlassDropdown({
+    value: filterState.status,
+    labelPrefix: "Status: ",
+    options: [
+      { value: "pending", label: "Pending" },
+      { value: "in_progress", label: "In Progress" },
+      { value: "done", label: "Done" },
+      { value: "all", label: "All" },
+    ],
+    ariaLabel: "Filter by status",
+    onChange: (val) => {
+      filterState.status = val;
+      renderList();
+    },
+  });
+
+  filterRow.appendChild(courseDropdown);
+  filterRow.appendChild(sortDropdown);
+  filterRow.appendChild(statusDropdown);
 
   controls.appendChild(searchInput);
   controls.appendChild(filterRow);
@@ -213,20 +229,20 @@ export function TasksView({
       const rowActions = document.createElement("div");
       rowActions.className = "ss-task-actions";
 
-      const rowStatus = document.createElement("select");
-      rowStatus.className = "ss-control-select ss-task-status-select";
-      rowStatus.setAttribute("aria-label", `Status for ${item.assignment.name}`);
-      rowStatus.innerHTML = `
-        <option value="pending">Pending</option>
-        <option value="in_progress">In Progress</option>
-        <option value="done">Done</option>
-      `;
-      rowStatus.value = getEffectiveStatus(item);
-      rowStatus.addEventListener("change", async (e) => {
-        const nextStatus = e.target.value;
-        item.assignment.task_status = nextStatus;
-        await onStatusChange(item.assignment.id, nextStatus);
-        renderList();
+      const rowStatusDropdown = GlassDropdown({
+        value: getEffectiveStatus(item),
+        align: "right",
+        options: [
+          { value: "pending", label: "Pending" },
+          { value: "in_progress", label: "In Progress" },
+          { value: "done", label: "Done" },
+        ],
+        ariaLabel: `Status for ${item.assignment.name}`,
+        onChange: async (nextStatus) => {
+          item.assignment.task_status = nextStatus;
+          await onStatusChange(item.assignment.id, nextStatus);
+          renderList();
+        },
       });
 
       const workBtn = document.createElement("button");
@@ -235,7 +251,7 @@ export function TasksView({
       workBtn.textContent = "Work";
       workBtn.addEventListener("click", () => onWorkTask(item));
 
-      rowActions.appendChild(rowStatus);
+      rowActions.appendChild(rowStatusDropdown);
       rowActions.appendChild(workBtn);
       row.appendChild(rowActions);
 
@@ -247,18 +263,6 @@ export function TasksView({
 
   searchInput.addEventListener("input", (e) => {
     filterState.query = e.target.value;
-    renderList();
-  });
-  courseSelect.addEventListener("change", (e) => {
-    filterState.course = e.target.value;
-    renderList();
-  });
-  sortSelect.addEventListener("change", (e) => {
-    filterState.sort = e.target.value;
-    renderList();
-  });
-  statusSelect.addEventListener("change", (e) => {
-    filterState.status = e.target.value;
     renderList();
   });
 
