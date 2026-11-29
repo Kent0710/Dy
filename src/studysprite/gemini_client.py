@@ -182,11 +182,7 @@ class GeminiClient:
 
         for step_idx in range(max_steps):
             if on_step:
-                on_step(
-                    f"Reasoning with {target_model}"
-                    if step_idx == 0
-                    else f"Synthesizing results with {target_model}"
-                )
+                on_step("Reasoning" if step_idx == 0 else "Synthesizing results")
             payload: dict[str, Any] = {
                 "contents": contents,
                 "tools": [{"functionDeclarations": tool_declarations}],
@@ -199,7 +195,7 @@ class GeminiClient:
                 if resp.status_code in _FALLBACK_STATUSES and target_model != FALLBACK_GEMINI_MODEL:
                     target_model = FALLBACK_GEMINI_MODEL
                     if on_step:
-                        on_step(f"Switching to {target_model}")
+                        on_step("Retrying request")
                     resp = self._client.post(
                         f"/models/{target_model}:generateContent", json=payload
                     )
@@ -208,7 +204,7 @@ class GeminiClient:
                     raise
                 target_model = FALLBACK_GEMINI_MODEL
                 if on_step:
-                    on_step(f"Switching to {target_model}")
+                    on_step("Retrying request")
                 resp = self._client.post(f"/models/{target_model}:generateContent", json=payload)
 
             resp.raise_for_status()
