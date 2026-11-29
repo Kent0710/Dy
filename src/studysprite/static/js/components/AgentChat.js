@@ -62,12 +62,12 @@ export function AgentChat({
     const topbar = document.createElement("div");
     topbar.className = "ss-chat-topbar";
 
-    const backBtn = document.createElement("button");
-    backBtn.type = "button";
-    backBtn.className = "ss-btn";
-    backBtn.textContent = "Back";
-    backBtn.addEventListener("click", onGoHome);
-    topbar.appendChild(backBtn);
+    const homeBtn = document.createElement("button");
+    homeBtn.type = "button";
+    homeBtn.className = "ss-btn";
+    homeBtn.textContent = "Home";
+    homeBtn.addEventListener("click", onGoHome);
+    topbar.appendChild(homeBtn);
 
     const actions = document.createElement("div");
     actions.className = "ss-topbar-actions";

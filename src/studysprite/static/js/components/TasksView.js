@@ -33,24 +33,37 @@ function getActionLabel(status) {
   return "Work";
 }
 
-function appendPageHeader(shell, { titleText, subtitleText, onBackClick, onNewChat }) {
+function appendPageHeader(shell, { titleText, subtitleText, onHome, onCourses, onNewChat }) {
   const nav = document.createElement("div");
   nav.className = "ss-tasks-nav";
 
-  const backBtn = document.createElement("button");
-  backBtn.type = "button";
-  backBtn.className = "ss-btn";
-  backBtn.textContent = "Back";
-  backBtn.addEventListener("click", onBackClick);
+  const homeBtn = document.createElement("button");
+  homeBtn.type = "button";
+  homeBtn.className = "ss-btn";
+  homeBtn.textContent = "Home";
+  homeBtn.addEventListener("click", onHome);
+
+  const actions = document.createElement("div");
+  actions.className = "ss-topbar-actions";
+
+  if (onCourses) {
+    const coursesBtn = document.createElement("button");
+    coursesBtn.type = "button";
+    coursesBtn.className = "ss-btn";
+    coursesBtn.textContent = "Courses";
+    coursesBtn.addEventListener("click", onCourses);
+    actions.appendChild(coursesBtn);
+  }
 
   const newChatBtn = document.createElement("button");
   newChatBtn.type = "button";
   newChatBtn.className = "ss-btn";
   newChatBtn.textContent = "New Chat";
   newChatBtn.addEventListener("click", onNewChat);
+  actions.appendChild(newChatBtn);
 
-  nav.appendChild(backBtn);
-  nav.appendChild(newChatBtn);
+  nav.appendChild(homeBtn);
+  nav.appendChild(actions);
   shell.appendChild(nav);
 
   const topbar = document.createElement("div");
@@ -97,7 +110,7 @@ export function TasksView({
     appendPageHeader(shell, {
       titleText: "Courses",
       subtitleText: "Search and select a course to open its tasks.",
-      onBackClick: onBack,
+      onHome: onBack,
       onNewChat,
     });
 
@@ -194,7 +207,8 @@ export function TasksView({
   appendPageHeader(shell, {
     titleText: selectedCourseName,
     subtitleText: "Search, filter, drag between statuses in Kanban, or click Work.",
-    onBackClick: () => onSelectCourse(null),
+    onHome: onBack,
+    onCourses: () => onSelectCourse(null),
     onNewChat,
   });
 
