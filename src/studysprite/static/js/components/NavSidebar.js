@@ -27,12 +27,15 @@ export function NavSidebar({
   const top = document.createElement("div");
   top.className = "ss-sidebar-top";
 
-  const brand = document.createElement("div");
+  const brand = document.createElement("button");
+  brand.type = "button";
   brand.className = "ss-brand";
+  brand.setAttribute("aria-label", "StudySprite Home");
   brand.innerHTML = `
-    <p class="ss-brand-title">StudySprite</p>
-    <p class="ss-brand-sub">Canvas Personal Agent</p>
+    <span class="ss-brand-title">StudySprite</span>
+    <span class="ss-brand-sub">Canvas Personal Agent</span>
   `;
+  brand.addEventListener("click", onGoHome);
   top.appendChild(brand);
 
   const chatsSection = document.createElement("div");
