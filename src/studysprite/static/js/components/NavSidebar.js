@@ -112,8 +112,8 @@ export function NavSidebar({
 
   const newChatNavBtn = document.createElement("button");
   newChatNavBtn.type = "button";
-  newChatNavBtn.className = "ss-chat-nav-item";
-  newChatNavBtn.innerHTML = `${CHAT_ICON_SVG}<span class="ss-chat-nav-text">New Chat</span>`;
+  newChatNavBtn.className = "ss-btn ss-sidebar-action-btn";
+  newChatNavBtn.innerHTML = `${CHAT_ICON_SVG}<span>New Chat</span>`;
   newChatNavBtn.addEventListener("click", () => {
     setOpen(false);
     onNewChat();
@@ -121,11 +121,8 @@ export function NavSidebar({
 
   const tasksNavBtn = document.createElement("button");
   tasksNavBtn.type = "button";
-  tasksNavBtn.className = "ss-chat-nav-item";
-  tasksNavBtn.innerHTML = `${TASK_ICON_SVG}<span class="ss-chat-nav-text">Tasks</span>`;
-  if (route === "tasks") {
-    tasksNavBtn.setAttribute("aria-current", "page");
-  }
+  tasksNavBtn.className = "ss-btn ss-sidebar-action-btn";
+  tasksNavBtn.innerHTML = `${TASK_ICON_SVG}<span>Tasks</span>`;
   tasksNavBtn.addEventListener("click", () => {
     setOpen(false);
     onOpenTasks();
