@@ -295,3 +295,7 @@ def web(
         reload_dirs=[str(Path(__file__).parent)] if use_reload else None,
         log_level="info",
     )
+
+
+if __name__ == "__main__":
+    app()
