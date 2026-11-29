@@ -78,14 +78,6 @@ export function NavSidebar({
   }
   mobileActions.appendChild(contextBtn);
 
-  const mobileSyncBtn = document.createElement("button");
-  mobileSyncBtn.type = "button";
-  mobileSyncBtn.className = "ss-btn";
-  mobileSyncBtn.disabled = Boolean(syncing);
-  mobileSyncBtn.textContent = syncing ? "Syncing..." : "Sync";
-  mobileSyncBtn.addEventListener("click", onSync);
-  mobileActions.appendChild(mobileSyncBtn);
-
   const homeBtn = document.createElement("button");
   homeBtn.type = "button";
   homeBtn.className = "ss-btn ss-btn-icon";
