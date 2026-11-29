@@ -85,7 +85,19 @@ async function handleTaskStatusChange(assignmentId, status) {
 
 async function handleWorkTask(item) {
   state.route = "chat";
-  state.activeChatId = null;
+  const taskChatId = `task-${item.assignment.id}`;
+  state.activeChatId = taskChatId;
+
+  // Load prior messages for this task thread from SQLite if it already exists
+  if (!state.messagesByChat[taskChatId] && state.chats.some((c) => c.id === taskChatId)) {
+    try {
+      const res = await api.getChat(taskChatId);
+      state.messagesByChat[taskChatId] = res.messages || [];
+    } catch (err) {
+      state.syncNote = err.message;
+    }
+  }
+
   const course = item.assignment.course_name || "my course";
   const status =
     item.assignment.task_status && item.assignment.task_status !== "pending"
@@ -108,7 +120,7 @@ async function handleWorkTask(item) {
       `Let's work on "${item.assignment.name}" (assignment_id=${item.assignment.id}) for ${course}. ` +
       `Scaffold its workspace on disk if needed, read its brief, and give me a clear step-by-step plan to get started.`;
   }
-  await handleSend(prompt);
+  await handleSend(prompt, { chatId: taskChatId, title: item.assignment.name });
 }
 
 async function refreshServerState() {
@@ -175,14 +187,19 @@ function updateStreamingDom(chatId, fullText) {
   }
 }
 
-async function handleSend(text) {
+async function handleSend(text, opts = {}) {
   state.route = "chat";
-  let chatId = state.activeChatId;
+  let chatId = opts.chatId || state.activeChatId;
   if (!chatId) {
     chatId = `chat-${Date.now()}`;
-    const title = text.length > 36 ? `${text.slice(0, 36)}...` : text;
+  }
+  if (!state.chats.some((c) => c.id === chatId)) {
+    const rawTitle = opts.title || text;
+    const title = rawTitle.length > 36 ? `${rawTitle.slice(0, 36)}...` : rawTitle;
     state.chats = [{ id: chatId, title }, ...state.chats];
-    state.activeChatId = chatId;
+  }
+  state.activeChatId = chatId;
+  if (!state.messagesByChat[chatId]) {
     state.messagesByChat[chatId] = [];
   }
 
