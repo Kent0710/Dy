@@ -215,20 +215,21 @@ body {
   position: absolute;
   top: var(--glow-y, 45%);
   left: var(--glow-x, 50%);
-  width: min(560px, 78vw);
-  height: min(480px, 68vh);
+  width: min(600px, 82vw);
+  height: min(520px, 72vh);
   pointer-events: none;
   z-index: 0;
-  border-radius: 34% 66% 52% 48% / 64% 34% 66% 36%;
+  border-radius: 26% 74% 44% 56% / 68% 28% 72% 32%;
   background: radial-gradient(
     ellipse at 45% 45%,
-    var(--glow-a) 0%,
-    var(--glow-b) 48%,
-    transparent 78%
+    var(--glow-b) 0%,
+    var(--glow-a) 38%,
+    transparent 74%
   );
-  filter: blur(56px);
-  opacity: 0.95;
-  animation: ss-ambient-glow 9s ease-in-out infinite;
+  box-shadow: 0 0 90px var(--glow-a);
+  filter: blur(50px);
+  opacity: 1;
+  animation: ss-ambient-glow 6.5s ease-in-out infinite;
 }
 
 .ss-chat-scroll {
