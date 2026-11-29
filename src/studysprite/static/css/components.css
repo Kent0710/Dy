@@ -31,8 +31,10 @@ body {
   position: sticky;
   top: 0;
   height: 100vh;
-  background: var(--bg-subtle);
-  border-right: 1px solid var(--border-hairline);
+  background: var(--glass-sidebar);
+  backdrop-filter: blur(24px) saturate(165%);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  border-right: 1px solid var(--glass-edge);
   padding: var(--space-6) var(--space-4);
   display: flex;
   flex-direction: column;
@@ -280,9 +282,12 @@ body {
 
 .ss-prompt-item {
   appearance: none;
-  border: 1px solid var(--border-hairline);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
-  background: var(--bg-subtle);
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  box-shadow: var(--glass-shadow);
   padding: var(--space-4);
   text-align: left;
   font-family: inherit;
@@ -290,11 +295,11 @@ body {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, transform var(--dur-fast) ease;
+  transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, transform var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
 }
 
 .ss-prompt-item:hover:not(:disabled) {
-  background: var(--bg-hover);
+  background: var(--glass-bg-hover);
   border-color: var(--border-strong);
   transform: translateY(-1px);
 }
@@ -334,8 +339,11 @@ body {
   align-self: flex-end;
   width: fit-content;
   max-width: min(76%, 540px);
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-hairline);
+  background: var(--glass-bg);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
   margin-left: auto;
 }
 
@@ -441,20 +449,24 @@ body {
 }
 
 .ss-composer-box {
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
-  background: var(--bg-canvas);
+  background: var(--glass-bg);
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  box-shadow: var(--glass-shadow);
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
   display: flex;
   flex-direction: row;
   align-items: flex-end;
   gap: var(--space-3);
-  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+  transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
 }
 
 .ss-composer-box:focus-within {
-  border-color: var(--ink-primary);
-  box-shadow: var(--shadow-focus);
+  background: var(--glass-bg-hover);
+  border-color: var(--border-strong);
+  box-shadow: var(--glass-shadow), var(--shadow-focus);
 }
 
 .ss-composer-input {
