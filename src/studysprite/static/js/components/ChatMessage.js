@@ -11,9 +11,14 @@ export function renderFlowSteps(steps) {
   if (!steps || !steps.length) {
     return `<div class="ss-flow-step ss-flow-active"><span class="ss-thinking-text">Starting<span class="ss-thinking-dots"><span>.</span><span>.</span><span>.</span></span></span></div>`;
   }
-  return steps
+  const unique = [];
+  for (const s of steps) {
+    if (!unique.includes(s)) unique.push(s);
+  }
+  const visible = unique.slice(-3);
+  return visible
     .map((label, idx) => {
-      const isLast = idx === steps.length - 1;
+      const isLast = idx === visible.length - 1;
       if (isLast) {
         return `<div class="ss-flow-step ss-flow-active message-enter"><span class="ss-thinking-text">${label}<span class="ss-thinking-dots"><span>.</span><span>.</span><span>.</span></span></span></div>`;
       }

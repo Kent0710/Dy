@@ -190,7 +190,7 @@ class GeminiClient:
         tools_used: list[str] = []
 
         for step_idx in range(max_steps):
-            if on_step:
+            if on_step and step_idx <= 1:
                 on_step(
                     "Thinking through your request"
                     if step_idx == 0
