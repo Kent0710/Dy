@@ -33,54 +33,6 @@ body {
   overflow: hidden;
 }
 
-.ss-aurora-layer {
-  position: fixed;
-  top: var(--glow-y, 44%);
-  left: var(--glow-x, 54%);
-  width: 300px;
-  height: 270px;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  z-index: 0;
-  filter: blur(30px);
-}
-
-.ss-aurora-lobe {
-  position: absolute;
-  border-radius: 38% 62% 48% 52% / 56% 34% 66% 44%;
-  background: radial-gradient(
-    ellipse at 50% 50%,
-    var(--glow-core) 0%,
-    var(--glow-b) 36%,
-    var(--glow-a) 62%,
-    transparent 80%
-  );
-}
-
-.ss-aurora-lobe-a {
-  width: 150px;
-  height: 190px;
-  top: 15px;
-  left: 15px;
-  animation: ss-lobe-a 5.8s ease-in-out infinite;
-}
-
-.ss-aurora-lobe-b {
-  width: 210px;
-  height: 130px;
-  bottom: 10px;
-  left: 45px;
-  animation: ss-lobe-b 6.6s ease-in-out infinite;
-}
-
-.ss-aurora-lobe-c {
-  width: 150px;
-  height: 190px;
-  top: 15px;
-  right: 15px;
-  animation: ss-lobe-c 5.2s ease-in-out infinite;
-}
-
 /* Sidebar — Title, Description, New Chat, Chats, Sync ONLY */
 .ss-sidebar {
   position: sticky;

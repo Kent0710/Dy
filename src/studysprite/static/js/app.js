@@ -184,60 +184,12 @@ async function handleSend(text) {
   }
 }
 
-let glowTargetX = 54;
-let glowTargetY = 44;
-let glowCurX = 54;
-let glowCurY = 44;
-let glowRaf = 0;
-
-function tickAuroraGlow() {
-  if (!root.classList.contains("ss-layout-welcome")) {
-    glowRaf = 0;
-    return;
-  }
-  glowCurX += (glowTargetX - glowCurX) * 0.1;
-  glowCurY += (glowTargetY - glowCurY) * 0.1;
-  root.style.setProperty("--glow-x", `${glowCurX.toFixed(2)}%`);
-  root.style.setProperty("--glow-y", `${glowCurY.toFixed(2)}%`);
-  if (Math.abs(glowTargetX - glowCurX) > 0.05 || Math.abs(glowTargetY - glowCurY) > 0.05) {
-    glowRaf = requestAnimationFrame(tickAuroraGlow);
-  } else {
-    glowRaf = 0;
-  }
-}
-
-window.addEventListener(
-  "pointermove",
-  (e) => {
-    if (!root.classList.contains("ss-layout-welcome")) return;
-    const w = window.innerWidth || 1;
-    const h = window.innerHeight || 1;
-    glowTargetX = Math.max(4, Math.min(96, (e.clientX / w) * 100));
-    glowTargetY = Math.max(4, Math.min(96, (e.clientY / h) * 100));
-    if (!glowRaf) {
-      glowRaf = requestAnimationFrame(tickAuroraGlow);
-    }
-  },
-  { passive: true }
-);
-
 function render() {
   const activeMsgs = getActiveMessages();
   const isWelcome = !activeMsgs.length && !state.sending;
 
   root.innerHTML = "";
   root.className = isWelcome ? "ss-layout ss-layout-welcome" : "ss-layout";
-
-  if (isWelcome) {
-    const aurora = document.createElement("div");
-    aurora.className = "ss-aurora-layer";
-    aurora.innerHTML = `
-      <span class="ss-aurora-lobe ss-aurora-lobe-a"></span>
-      <span class="ss-aurora-lobe ss-aurora-lobe-b"></span>
-      <span class="ss-aurora-lobe ss-aurora-lobe-c"></span>
-    `;
-    root.appendChild(aurora);
-  }
 
   root.appendChild(
     NavSidebar({

@@ -100,42 +100,6 @@
   animation: ss-message-enter 220ms var(--ease-out-expo) both;
 }
 
-@keyframes ss-lobe-a {
-  0%,
-  100% {
-    transform: translate(0, 0) rotate(-14deg) scale(1, 1);
-  }
-  33% {
-    transform: translate(-18px, -22px) rotate(-28deg) scale(0.86, 1.18);
-  }
-  66% {
-    transform: translate(16px, 14px) rotate(12deg) scale(1.12, 0.84);
-  }
-}
-
-@keyframes ss-lobe-b {
-  0%,
-  100% {
-    transform: translate(0, 14px) rotate(0deg) scale(1.06, 0.88);
-  }
-  50% {
-    transform: translate(-12px, 24px) rotate(10deg) scale(0.92, 1.12);
-  }
-}
-
-@keyframes ss-lobe-c {
-  0%,
-  100% {
-    transform: translate(0, 0) rotate(14deg) scale(1, 1);
-  }
-  40% {
-    transform: translate(20px, -20px) rotate(30deg) scale(0.84, 1.2);
-  }
-  75% {
-    transform: translate(-14px, 12px) rotate(-10deg) scale(1.14, 0.86);
-  }
-}
-
 /* Living StudySprite Mascot Animations — Energetic Variety */
 @keyframes ss-mascot-breathe {
   0%,
@@ -419,8 +383,7 @@
   .ss-mascot-shadow,
   .ss-mascot-eye-left,
   .ss-mascot-eye-right,
-  .ss-thinking-dots span,
-  .ss-aurora-lobe {
+  .ss-thinking-dots span {
     animation: none !important;
     opacity: 1;
     transform: none;
