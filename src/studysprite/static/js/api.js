@@ -17,7 +17,8 @@ async function request(path, options = {}) {
 
 export const api = {
   getStatus: () => request("/api/status"),
-  getTriage: () => request("/api/triage"),
+  getTriage: (includeSubmitted = true) =>
+    request(`/api/triage?include_submitted=${includeSubmitted ? "1" : "0"}`),
   syncCanvas: () => request("/api/sync", { method: "POST" }),
   listChats: () => request("/api/chats"),
   getChat: (chatId) => request(`/api/chats/${encodeURIComponent(chatId)}`),
@@ -38,12 +39,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ message, history, chat_id: chatId }),
     }),
-  chatStream: async (message, history = [], chatId = null, onChunk, signal = undefined) => {
+  chatStream: async (message, history = [], chatId = null, onChunk) => {
     const resp = await fetch("/api/chat/stream", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message, history, chat_id: chatId }),
-      signal,
     });
     if (!resp.ok || !resp.body) {
       const errData = await resp.json().catch(() => ({}));

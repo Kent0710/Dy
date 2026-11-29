@@ -14,6 +14,7 @@ const [{ api }, { AgentChat }, { renderFlowSteps }, { NavSidebar }, { TasksView 
 const state = {
   route: "chat",
   status: null,
+  courses: [],
   tasks: [],
   chats: [],
   activeChatId: null,
@@ -75,10 +76,11 @@ async function refreshServerState() {
   const [status, chatsRes, triageRes] = await Promise.all([
     api.getStatus(),
     api.listChats(),
-    api.getTriage(),
+    api.getTriage(true),
   ]);
   state.status = status;
   state.chats = chatsRes.chats || [];
+  state.courses = triageRes.courses || [];
   state.tasks = triageRes.items || [];
 }
 
@@ -189,13 +191,10 @@ function render() {
   root.appendChild(
     NavSidebar({
       route: state.route,
-      tasks: state.tasks,
       chats: state.chats,
       activeChatId: state.activeChatId,
       syncing: state.syncing,
       syncNote: state.syncNote,
-      onOpenTasks: handleOpenTasks,
-      onWorkTask: handleWorkTask,
       onSelectChat: handleSelectChat,
       onSync: handleSync,
     })
@@ -208,6 +207,7 @@ function render() {
     main.appendChild(
       TasksView({
         tasks: state.tasks,
+        courses: state.courses,
         syncing: state.syncing,
         onWorkTask: handleWorkTask,
         onNewChat: handleNewChat,

@@ -67,14 +67,15 @@ def triage_assignments(
     courses: list[Course],
     now: datetime | None = None,
     limit: int = 10,
+    include_submitted: bool = False,
 ) -> list[TriageItem]:
-    """Rank unsubmitted assignments by priority score descending."""
+    """Rank assignments by priority score descending."""
     score_by_course = {c.id: c.current_score for c in courses}
     name_by_course = {c.id: c.name for c in courses}
 
     items: list[TriageItem] = []
     for assignment in assignments:
-        if assignment.has_submitted:
+        if assignment.has_submitted and not include_submitted:
             continue
         if not assignment.course_name and assignment.course_id in name_by_course:
             assignment = assignment.model_copy(
@@ -82,6 +83,9 @@ def triage_assignments(
             )
         c_score = score_by_course.get(assignment.course_id)
         priority, urgency, hours = score_assignment(assignment, c_score, now=now)
+        if assignment.has_submitted:
+            urgency = "SUBMITTED"
+            priority = 0.0
         items.append(
             TriageItem(
                 assignment=assignment,

@@ -127,9 +127,12 @@ def create_app(settings_override: Settings | None = None) -> Starlette:
             return denied
         settings = _resolve_settings(settings_override)
         storage = StudyStorage(settings.db_path)
+        include_sub = request.query_params.get("include_submitted", "0") == "1"
         courses = storage.get_courses()
-        assignments = storage.get_assignments(include_submitted=False)
-        ranked = triage_assignments(assignments, courses, limit=25)
+        assignments = storage.get_assignments(include_submitted=include_sub)
+        ranked = triage_assignments(
+            assignments, courses, limit=100, include_submitted=include_sub
+        )
         return JSONResponse(
             {
                 "courses": [c.model_dump() for c in courses],
