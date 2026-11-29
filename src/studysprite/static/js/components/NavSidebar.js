@@ -66,17 +66,21 @@ export function NavSidebar({
   const mobileActions = document.createElement("div");
   mobileActions.className = "ss-mobile-header-actions";
 
-  const contextBtn = document.createElement("button");
-  contextBtn.type = "button";
-  contextBtn.className = "ss-btn";
   if (route === "tasks") {
+    const contextBtn = document.createElement("button");
+    contextBtn.type = "button";
+    contextBtn.className = "ss-btn";
     contextBtn.textContent = "New Chat";
     contextBtn.addEventListener("click", onNewChat);
-  } else {
+    mobileActions.appendChild(contextBtn);
+  } else if (route === "chat") {
+    const contextBtn = document.createElement("button");
+    contextBtn.type = "button";
+    contextBtn.className = "ss-btn";
     contextBtn.textContent = "Tasks";
     contextBtn.addEventListener("click", onOpenTasks);
+    mobileActions.appendChild(contextBtn);
   }
-  mobileActions.appendChild(contextBtn);
 
   const homeBtn = document.createElement("button");
   homeBtn.type = "button";
