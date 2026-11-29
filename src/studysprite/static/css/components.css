@@ -47,7 +47,7 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: var(--space-5);
+  gap: 0;
 }
 
 .ss-sidebar-top {
@@ -120,17 +120,17 @@ body {
   flex-direction: column;
   gap: 5px;
   overflow-y: auto;
-  padding-bottom: 24px;
+  padding-bottom: 20px;
   -webkit-mask-image: linear-gradient(
     to bottom,
     #000 0%,
-    #000 calc(100% - 36px),
+    #000 calc(100% - 56px),
     transparent 100%
   );
   mask-image: linear-gradient(
     to bottom,
     #000 0%,
-    #000 calc(100% - 36px),
+    #000 calc(100% - 56px),
     transparent 100%
   );
 }
