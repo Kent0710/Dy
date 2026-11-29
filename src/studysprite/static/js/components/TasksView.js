@@ -88,7 +88,7 @@ export function TasksView({
     let courseQuery = "";
 
     appendPageHeader(shell, {
-      titleText: "Courses",
+      titleText: "Task Courses",
       subtitleText: "Search and select a course to open its tasks.",
       onHome: onBack,
       onNewChat,
