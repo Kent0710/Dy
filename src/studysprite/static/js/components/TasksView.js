@@ -36,7 +36,9 @@ function getActionLabel(status) {
 export function TasksView({
   tasks,
   courses,
+  selectedCourseId,
   syncing,
+  onSelectCourse,
   onWorkTask,
   onStatusChange,
   onNewChat,
@@ -46,10 +48,133 @@ export function TasksView({
   const shell = document.createElement("div");
   shell.className = "ss-tasks-shell page-enter";
 
+  const courseCardDefs = [
+    { id: "all", name: "All courses" },
+    ...(courses || []).map((c) => ({ id: String(c.id), name: c.name })),
+  ];
+
+  // Page 1: Courses Directory (Search courses -> Course cards -> click navigates to Course Tasks page)
+  if (!selectedCourseId) {
+    let courseQuery = "";
+
+    const topbar = document.createElement("div");
+    topbar.className = "ss-topbar";
+
+    const titleWrap = document.createElement("div");
+    const title = document.createElement("h1");
+    title.className = "ss-tasks-title";
+    title.textContent = "Courses";
+    const sub = document.createElement("p");
+    sub.className = "ss-tasks-sub";
+    sub.textContent = "Search and select a course to open its tasks.";
+    titleWrap.appendChild(title);
+    titleWrap.appendChild(sub);
+    topbar.appendChild(titleWrap);
+
+    const actions = document.createElement("div");
+    actions.className = "ss-topbar-actions";
+
+    const backBtn = document.createElement("button");
+    backBtn.type = "button";
+    backBtn.className = "ss-btn";
+    backBtn.textContent = "Back";
+    backBtn.addEventListener("click", onBack);
+
+    const newChatBtn = document.createElement("button");
+    newChatBtn.type = "button";
+    newChatBtn.className = "ss-btn";
+    newChatBtn.textContent = "New Chat";
+    newChatBtn.addEventListener("click", onNewChat);
+
+    actions.appendChild(backBtn);
+    actions.appendChild(newChatBtn);
+    topbar.appendChild(actions);
+    shell.appendChild(topbar);
+
+    const controls = document.createElement("div");
+    controls.className = "ss-tasks-controls section-enter";
+    controls.style.setProperty("--stagger", "1");
+
+    const searchInput = document.createElement("input");
+    searchInput.type = "search";
+    searchInput.className = "ss-control-input ss-control-search";
+    searchInput.placeholder = "Search courses...";
+    controls.appendChild(searchInput);
+    shell.appendChild(controls);
+
+    const coursesWrap = document.createElement("div");
+    coursesWrap.className = "section-enter";
+    coursesWrap.style.setProperty("--stagger", "2");
+    shell.appendChild(coursesWrap);
+
+    function renderCourseCards() {
+      coursesWrap.innerHTML = "";
+      const q = courseQuery.trim().toLowerCase();
+      const visibleCourses = courseCardDefs.filter((c) => !q || c.name.toLowerCase().includes(q));
+
+      if (!visibleCourses.length) {
+        const empty = document.createElement("div");
+        empty.className = "ss-empty-state";
+        empty.textContent = courses?.length
+          ? "No courses match your search."
+          : "No synced courses yet. Click Sync Canvas in the sidebar.";
+        coursesWrap.appendChild(empty);
+        return;
+      }
+
+      const grid = document.createElement("div");
+      grid.className = "ss-course-cards";
+
+      for (const c of visibleCourses) {
+        const count =
+          c.id === "all"
+            ? tasks.length
+            : tasks.filter((t) => String(t.assignment.course_id) === c.id).length;
+        const pendingCount =
+          c.id === "all"
+            ? tasks.filter((t) => getEffectiveStatus(t) !== "done").length
+            : tasks.filter(
+                (t) => String(t.assignment.course_id) === c.id && getEffectiveStatus(t) !== "done"
+              ).length;
+
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "ss-course-card";
+
+        const nameEl = document.createElement("div");
+        nameEl.className = "ss-course-card-name";
+        nameEl.textContent = c.name;
+        card.appendChild(nameEl);
+
+        const metaEl = document.createElement("div");
+        metaEl.className = "ss-course-card-meta";
+        metaEl.textContent = `${pendingCount} open / ${count} total`;
+        card.appendChild(metaEl);
+
+        card.addEventListener("click", () => onSelectCourse(c.id));
+        grid.appendChild(card);
+      }
+
+      coursesWrap.appendChild(grid);
+    }
+
+    searchInput.addEventListener("input", () => {
+      courseQuery = searchInput.value;
+      renderCourseCards();
+    });
+
+    renderCourseCards();
+    return shell;
+  }
+
+  // Page 2: Selected Course Tasks View (List & Kanban)
+  const selectedCourse = courseCardDefs.find((c) => String(c.id) === String(selectedCourseId));
+  const selectedCourseName = selectedCourse ? selectedCourse.name : "Course Tasks";
+
   const filterState = {
     view: "list", // "list" | "kanban"
     query: "",
-    course: "all",
+    course: String(selectedCourseId),
     sort: "priority",
     status: "pending",
   };
@@ -62,7 +187,7 @@ export function TasksView({
   const titleWrap = document.createElement("div");
   const title = document.createElement("h1");
   title.className = "ss-tasks-title";
-  title.textContent = "Canvas Tasks";
+  title.textContent = selectedCourseName;
   const sub = document.createElement("p");
   sub.className = "ss-tasks-sub";
   sub.textContent = "Search, filter, drag between statuses in Kanban, or click Work.";
@@ -77,7 +202,7 @@ export function TasksView({
   backBtn.type = "button";
   backBtn.className = "ss-btn";
   backBtn.textContent = "Back";
-  backBtn.addEventListener("click", onBack);
+  backBtn.addEventListener("click", () => onSelectCourse(null));
 
   const newChatBtn = document.createElement("button");
   newChatBtn.type = "button";
@@ -90,71 +215,16 @@ export function TasksView({
   topbar.appendChild(actions);
   shell.appendChild(topbar);
 
-  // Course Cards Selector (All courses + each Canvas course)
-  const coursesStrip = document.createElement("div");
-  coursesStrip.className = "ss-course-cards section-enter";
-  coursesStrip.style.setProperty("--stagger", "1");
-
-  const courseCardDefs = [
-    { id: "all", name: "All courses", score: null },
-    ...(courses || []).map((c) => ({ id: String(c.id), name: c.name, score: c.current_score })),
-  ];
-
-  const courseCardButtons = [];
-
-  function syncCourseCards() {
-    for (const { id, btn } of courseCardButtons) {
-      btn.setAttribute("aria-pressed", String(filterState.course === id));
-    }
-  }
-
-  for (const c of courseCardDefs) {
-    const count =
-      c.id === "all"
-        ? tasks.length
-        : tasks.filter((t) => String(t.assignment.course_id) === c.id).length;
-    const pendingCount =
-      c.id === "all"
-        ? tasks.filter((t) => getEffectiveStatus(t) !== "done").length
-        : tasks.filter(
-            (t) => String(t.assignment.course_id) === c.id && getEffectiveStatus(t) !== "done"
-          ).length;
-
-    const card = document.createElement("button");
-    card.type = "button";
-    card.className = "ss-course-card";
-
-    const nameEl = document.createElement("div");
-    nameEl.className = "ss-course-card-name";
-    nameEl.textContent = c.name;
-    card.appendChild(nameEl);
-
-    const metaEl = document.createElement("div");
-    metaEl.className = "ss-course-card-meta";
-    metaEl.textContent = `${pendingCount} open / ${count} total`;
-    card.appendChild(metaEl);
-
-    card.addEventListener("click", () => {
-      filterState.course = c.id;
-      syncCourseCards();
-      renderContent();
-    });
-
-    courseCardButtons.push({ id: c.id, btn: card });
-    coursesStrip.appendChild(card);
-  }
-  syncCourseCards();
-  shell.appendChild(coursesStrip);
-
   // Row 1: Full-width Search. Row 2: Left-aligned Sort & Status dropdowns + List/Kanban toggle.
   const controls = document.createElement("div");
   controls.className = "ss-tasks-controls section-enter";
-  controls.style.setProperty("--stagger", "2");
+  controls.style.setProperty("--stagger", "1");
 
   const searchInput = document.createElement("input");
   searchInput.type = "search";
   searchInput.className = "ss-control-input ss-control-search";
-  searchInput.placeholder = "Search tasks or courses...";
+  searchInput.placeholder =
+    selectedCourseId === "all" ? "Search tasks or courses..." : "Search tasks...";
 
   const filterRow = document.createElement("div");
   filterRow.className = "ss-tasks-filter-row";

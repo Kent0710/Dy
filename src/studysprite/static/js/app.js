@@ -16,6 +16,7 @@ const state = {
   status: null,
   courses: [],
   tasks: [],
+  selectedCourseId: null,
   chats: [],
   activeChatId: null,
   messagesByChat: {},
@@ -58,6 +59,12 @@ function handleNewChat() {
 
 function handleOpenTasks() {
   state.route = "tasks";
+  state.selectedCourseId = null;
+  render();
+}
+
+function handleSelectCourse(courseId) {
+  state.selectedCourseId = courseId;
   render();
 }
 
@@ -293,7 +300,9 @@ function render() {
       TasksView({
         tasks: state.tasks,
         courses: state.courses,
+        selectedCourseId: state.selectedCourseId,
         syncing: state.syncing,
+        onSelectCourse: handleSelectCourse,
         onWorkTask: handleWorkTask,
         onStatusChange: handleTaskStatusChange,
         onNewChat: handleNewChat,
