@@ -763,6 +763,10 @@ body {
   flex-direction: column;
 }
 
+.ss-chat-scroll-home {
+  padding: var(--space-6);
+}
+
 .ss-chat-welcome {
   margin: auto;
   width: 100%;

@@ -91,7 +91,9 @@ export function AgentChat({
   }
 
   const scrollArea = document.createElement("div");
-  scrollArea.className = "ss-chat-scroll";
+  scrollArea.className = isHomeChoosing
+    ? "ss-chat-scroll ss-chat-scroll-home"
+    : "ss-chat-scroll";
   scrollArea.id = "ss-chat-scroll";
 
   if (isHomeChoosing) {
@@ -203,13 +205,15 @@ export function AgentChat({
   }
 
   shell.appendChild(scrollArea);
-  shell.appendChild(
-    ChatComposer({
-      sending,
-      onSend,
-      onStop,
-    })
-  );
+  if (!isHomeChoosing) {
+    shell.appendChild(
+      ChatComposer({
+        sending,
+        onSend,
+        onStop,
+      })
+    );
+  }
 
   queueMicrotask(() => {
     scrollArea.scrollTop = scrollArea.scrollHeight;
