@@ -66,14 +66,16 @@ export function NavSidebar({
   const mobileActions = document.createElement("div");
   mobileActions.className = "ss-mobile-header-actions";
 
-  const homeBtn = document.createElement("button");
-  homeBtn.type = "button";
-  homeBtn.className = "ss-btn ss-btn-icon";
-  homeBtn.setAttribute("aria-label", "Home");
-  homeBtn.title = "Home";
-  homeBtn.innerHTML = HOME_ICON_SVG;
-  homeBtn.addEventListener("click", onGoHome);
-  mobileActions.appendChild(homeBtn);
+  if (route !== "home") {
+    const homeBtn = document.createElement("button");
+    homeBtn.type = "button";
+    homeBtn.className = "ss-btn ss-btn-icon";
+    homeBtn.setAttribute("aria-label", "Home");
+    homeBtn.title = "Home";
+    homeBtn.innerHTML = HOME_ICON_SVG;
+    homeBtn.addEventListener("click", onGoHome);
+    mobileActions.appendChild(homeBtn);
+  }
 
   mobileHeader.appendChild(mobileActions);
 
@@ -110,6 +112,15 @@ export function NavSidebar({
   const navActions = document.createElement("div");
   navActions.className = "ss-sidebar-actions";
 
+  const homeNavBtn = document.createElement("button");
+  homeNavBtn.type = "button";
+  homeNavBtn.className = "ss-btn ss-sidebar-action-btn";
+  homeNavBtn.innerHTML = `${HOME_ICON_SVG}<span>Home</span>`;
+  homeNavBtn.addEventListener("click", () => {
+    setOpen(false);
+    onGoHome();
+  });
+
   const newChatNavBtn = document.createElement("button");
   newChatNavBtn.type = "button";
   newChatNavBtn.className = "ss-btn ss-sidebar-action-btn";
@@ -128,6 +139,7 @@ export function NavSidebar({
     onOpenTasks();
   });
 
+  navActions.appendChild(homeNavBtn);
   navActions.appendChild(newChatNavBtn);
   navActions.appendChild(tasksNavBtn);
   top.appendChild(navActions);
