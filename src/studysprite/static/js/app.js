@@ -181,7 +181,7 @@ function updateStreamingDom(chatId, fullText) {
   const turn = document.getElementById("ss-streaming-turn");
   if (!turn) return;
   const mascot = turn.querySelector(".ss-mascot-3d-wrap, .ss-mascot-wrap");
-  if (mascot) {
+  if (mascot && mascot.dataset.state !== "talking") {
     mascot.dataset.state = "talking";
   }
   const flow = turn.querySelector(".ss-flow-outline");
@@ -190,7 +190,26 @@ function updateStreamingDom(chatId, fullText) {
   }
   const body = turn.querySelector(".ss-prose");
   if (body) {
-    body.innerHTML = renderMarkdown(fullText);
+    const tmp = document.createElement("div");
+    tmp.innerHTML = renderMarkdown(fullText);
+    const nextNodes = Array.from(tmp.childNodes);
+    const curNodes = Array.from(body.childNodes);
+    for (let i = 0; i < nextNodes.length; i++) {
+      const next = nextNodes[i];
+      const cur = curNodes[i];
+      if (!cur) {
+        body.appendChild(next);
+      } else if (
+        cur.nodeType !== next.nodeType ||
+        cur.outerHTML !== next.outerHTML ||
+        cur.textContent !== next.textContent
+      ) {
+        body.replaceChild(next, cur);
+      }
+    }
+    while (body.childNodes.length > nextNodes.length) {
+      body.removeChild(body.lastChild);
+    }
   }
   const scrollArea = document.getElementById("ss-chat-scroll");
   if (scrollArea) {
