@@ -1,4 +1,4 @@
-/* StudySprite Pure Chat & Tasks App Store (SQLite Sprite Persistence + SSE Streaming) */
+/* StudySprite App Store (Non-blocking per-chat streaming, home/chat/tasks routes, SQLite sync) */
 
 const V = new URL(import.meta.url).search;
 const [{ api }, { AgentChat }, { renderFlowSteps }, { NavSidebar }, { TasksView }, { renderMarkdown }] =
@@ -12,7 +12,7 @@ const [{ api }, { AgentChat }, { renderFlowSteps }, { NavSidebar }, { TasksView 
   ]);
 
 const state = {
-  route: "chat",
+  route: "home", // "home" | "chat" | "tasks"
   status: null,
   courses: [],
   tasks: [],
@@ -21,9 +21,9 @@ const state = {
   messagesByChat: {},
   syncing: false,
   syncNote: "",
-  sending: false,
-  streamingText: "",
-  flowSteps: [],
+  sendingByChat: {},
+  streamingByChat: {},
+  flowByChat: {},
 };
 
 const root = document.getElementById("app");
@@ -33,21 +33,34 @@ function getActiveMessages() {
   return state.messagesByChat[state.activeChatId] || [];
 }
 
+function isChatSending(chatId) {
+  return Boolean(chatId && state.sendingByChat[chatId]);
+}
+
+function handleGoHome() {
+  state.route = "home";
+  state.activeChatId = null;
+  render();
+}
+
+function handleEnterChat() {
+  state.route = "chat";
+  state.activeChatId = null;
+  render();
+}
+
 function handleNewChat() {
-  if (state.sending) return;
   state.route = "chat";
   state.activeChatId = null;
   render();
 }
 
 function handleOpenTasks() {
-  if (state.sending) return;
   state.route = "tasks";
   render();
 }
 
 async function handleSelectChat(chatId) {
-  if (state.sending) return;
   state.route = "chat";
   state.activeChatId = chatId;
   if (!state.messagesByChat[chatId]) {
@@ -61,8 +74,16 @@ async function handleSelectChat(chatId) {
   render();
 }
 
+async function handleTaskStatusChange(assignmentId, status) {
+  try {
+    await api.setTaskStatus(assignmentId, status);
+  } catch (err) {
+    state.syncNote = err.message;
+    render();
+  }
+}
+
 async function handleWorkTask(item) {
-  if (state.sending) return;
   state.route = "chat";
   state.activeChatId = null;
   const course = item.assignment.course_name || "my course";
@@ -100,7 +121,8 @@ async function handleSync() {
   }
 }
 
-function updateFlowDom(steps) {
+function updateFlowDom(chatId, steps) {
+  if (state.route !== "chat" || state.activeChatId !== chatId) return;
   const turn = document.getElementById("ss-streaming-turn");
   if (!turn) return;
   const flow = turn.querySelector(".ss-flow-outline");
@@ -113,7 +135,8 @@ function updateFlowDom(steps) {
   }
 }
 
-function updateStreamingDom(fullText) {
+function updateStreamingDom(chatId, fullText) {
+  if (state.route !== "chat" || state.activeChatId !== chatId) return;
   const turn = document.getElementById("ss-streaming-turn");
   if (!turn) return;
   const mascot = turn.querySelector(".ss-mascot-3d-wrap, .ss-mascot-wrap");
@@ -135,6 +158,7 @@ function updateStreamingDom(fullText) {
 }
 
 async function handleSend(text) {
+  state.route = "chat";
   let chatId = state.activeChatId;
   if (!chatId) {
     chatId = `chat-${Date.now()}`;
@@ -147,43 +171,44 @@ async function handleSend(text) {
   const existing = state.messagesByChat[chatId] || [];
   const priorHistory = existing.slice(-8);
   state.messagesByChat[chatId] = [...existing, { role: "user", text }];
-  state.sending = true;
-  state.streamingText = "";
-  state.flowSteps = [];
+  state.sendingByChat[chatId] = true;
+  state.streamingByChat[chatId] = "";
+  state.flowByChat[chatId] = [];
   render();
 
   try {
     const finalReply = await api.chatStream(text, priorHistory, chatId, (evt) => {
       if (evt.type === "step") {
-        state.flowSteps = [...state.flowSteps, evt.step];
-        updateFlowDom(state.flowSteps);
+        state.flowByChat[chatId] = [...(state.flowByChat[chatId] || []), evt.step];
+        updateFlowDom(chatId, state.flowByChat[chatId]);
       } else if (evt.type === "chunk") {
-        state.streamingText = evt.fullText;
-        updateStreamingDom(evt.fullText);
+        state.streamingByChat[chatId] = evt.fullText;
+        updateStreamingDom(chatId, evt.fullText);
       }
     });
     const replyText = finalReply.trim() || "No response returned.";
     state.messagesByChat[chatId] = [
-      ...state.messagesByChat[chatId],
+      ...(state.messagesByChat[chatId] || []),
       { role: "assistant", text: replyText },
     ];
     await refreshServerState();
   } catch (err) {
     state.messagesByChat[chatId] = [
-      ...state.messagesByChat[chatId],
+      ...(state.messagesByChat[chatId] || []),
       { role: "assistant", text: `Error: ${err.message}` },
     ];
   } finally {
-    state.streamingText = "";
-    state.flowSteps = [];
-    state.sending = false;
+    delete state.sendingByChat[chatId];
+    delete state.streamingByChat[chatId];
+    delete state.flowByChat[chatId];
     render();
   }
 }
 
 function render() {
   const activeMsgs = getActiveMessages();
-  const isWelcome = state.route === "chat" && !activeMsgs.length && !state.sending;
+  const activeSending = isChatSending(state.activeChatId);
+  const isWelcome = state.route !== "tasks" && !activeMsgs.length && !activeSending;
 
   root.innerHTML = "";
   root.className = isWelcome ? "ss-layout ss-layout-welcome" : "ss-layout";
@@ -210,20 +235,25 @@ function render() {
         courses: state.courses,
         syncing: state.syncing,
         onWorkTask: handleWorkTask,
+        onStatusChange: handleTaskStatusChange,
         onNewChat: handleNewChat,
+        onBack: handleGoHome,
         onSync: handleSync,
       })
     );
   } else {
     main.appendChild(
       AgentChat({
+        mode: state.route === "chat" ? "chat" : "home",
         messages: activeMsgs,
-        sending: state.sending,
-        streamingText: state.streamingText,
-        flowSteps: state.flowSteps,
+        sending: activeSending,
+        streamingText: state.streamingByChat[state.activeChatId] || "",
+        flowSteps: state.flowByChat[state.activeChatId] || [],
         status: state.status,
         onSend: handleSend,
+        onEnterChat: handleEnterChat,
         onOpenTasks: handleOpenTasks,
+        onGoHome: handleGoHome,
         onNewChat: handleNewChat,
       })
     );

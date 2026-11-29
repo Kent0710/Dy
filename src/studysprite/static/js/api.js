@@ -19,6 +19,11 @@ export const api = {
   getStatus: () => request("/api/status"),
   getTriage: (includeSubmitted = true) =>
     request(`/api/triage?include_submitted=${includeSubmitted ? "1" : "0"}`),
+  setTaskStatus: (assignmentId, status) =>
+    request(`/api/tasks/${assignmentId}/status`, {
+      method: "PUT",
+      body: JSON.stringify({ status }),
+    }),
   syncCanvas: () => request("/api/sync", { method: "POST" }),
   listChats: () => request("/api/chats"),
   getChat: (chatId) => request(`/api/chats/${encodeURIComponent(chatId)}`),

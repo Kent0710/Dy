@@ -265,10 +265,39 @@ body {
 }
 
 .ss-tasks-controls {
-  display: grid;
-  grid-template-columns: minmax(180px, 1.4fr) repeat(3, minmax(0, 1fr));
+  display: flex;
+  flex-direction: column;
   gap: var(--space-2);
   margin-bottom: var(--space-5);
+}
+
+.ss-control-search {
+  width: 100%;
+}
+
+.ss-tasks-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+}
+
+.ss-tasks-filter-row .ss-control-select {
+  width: auto;
+  min-width: 148px;
+}
+
+.ss-task-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.ss-task-status-select {
+  width: auto;
+  padding: 7px var(--space-3);
 }
 
 .ss-control-input,

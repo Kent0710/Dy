@@ -24,6 +24,7 @@ class Assignment(BaseModel):
     html_url: str = ""
     submission_types: list[str] = Field(default_factory=list)
     has_submitted: bool = False
+    task_status: str = "pending"
 
 
 class TodoItem(BaseModel):

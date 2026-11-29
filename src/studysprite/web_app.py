@@ -295,6 +295,19 @@ def create_app(settings_override: Settings | None = None) -> Starlette:
         "or save notes. Write in clear, concise Markdown. Never use emojis."
     )
 
+    async def api_set_task_status(request: Request) -> JSONResponse:
+        if denied := _check_access_key(request):
+            return denied
+        settings = _resolve_settings(settings_override)
+        storage = StudyStorage(settings.db_path)
+        assignment_id = int(request.path_params["assignment_id"])
+        payload = await request.json()
+        status_val = str(payload.get("status", "pending"))
+        ok = storage.set_task_status(assignment_id, status_val)
+        if not ok:
+            return JSONResponse({"error": "Assignment not found."}, status_code=404)
+        return JSONResponse({"updated": True, "assignment_id": assignment_id, "status": status_val})
+
     async def api_list_chats(request: Request) -> JSONResponse:
         if denied := _check_access_key(request):
             return denied
@@ -438,6 +451,7 @@ def create_app(settings_override: Settings | None = None) -> Starlette:
             methods=["PUT"],
         ),
         Route("/api/chats", api_list_chats, methods=["GET"]),
+        Route("/api/tasks/{assignment_id:int}/status", api_set_task_status, methods=["PUT"]),
         Route("/api/chats/{chat_id}", api_get_chat, methods=["GET"]),
         Route("/api/chat", api_chat, methods=["POST"]),
         Route("/api/chat/stream", api_chat_stream, methods=["POST"]),

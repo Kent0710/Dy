@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS assignments (
     html_url TEXT NOT NULL DEFAULT '',
     submission_types TEXT NOT NULL DEFAULT '[]',
     has_submitted INTEGER NOT NULL DEFAULT 0,
+    task_status TEXT NOT NULL DEFAULT 'pending',
     updated_at TEXT NOT NULL
 );
 
@@ -97,6 +98,14 @@ class StudyStorage:
     def _init_db(self) -> None:
         with self._connect() as conn:
             conn.executescript(SCHEMA_SQL)
+            cols = {
+                row["name"]
+                for row in conn.execute("PRAGMA table_info(assignments)").fetchall()
+            }
+            if "task_status" not in cols:
+                conn.execute(
+                    "ALTER TABLE assignments ADD COLUMN task_status TEXT NOT NULL DEFAULT 'pending'"
+                )
 
     def save_sync_snapshot(
         self,
@@ -232,9 +241,20 @@ class StudyStorage:
                 html_url=row["html_url"],
                 submission_types=json.loads(row["submission_types"] or "[]"),
                 has_submitted=bool(row["has_submitted"]),
+                task_status=str(row["task_status"] or ("done" if row["has_submitted"] else "pending")),
             )
             for row in rows
         ]
+
+    def set_task_status(self, assignment_id: int, status: str) -> bool:
+        allowed = {"pending", "in_progress", "done"}
+        clean = status if status in allowed else "pending"
+        with self._connect() as conn:
+            cur = conn.execute(
+                "UPDATE assignments SET task_status = ?, updated_at = ? WHERE id = ?",
+                (clean, _now_iso(), assignment_id),
+            )
+        return cur.rowcount > 0
 
     def search_notes(self, query: str, limit: int = 5) -> list[dict[str, str]]:
         cleaned = " ".join(token for token in query.replace('"', "").split() if token)

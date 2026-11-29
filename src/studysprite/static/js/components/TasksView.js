@@ -1,4 +1,4 @@
-/* Reusable Canvas Tasks view with Search, Course Filter, Sort, and Status Dropdowns */
+/* Reusable Canvas Tasks view with full-width Search, left-aligned filters, and per-task Status toggle */
 
 function formatDue(item) {
   if (item.assignment.has_submitted) return "Submitted";
@@ -11,7 +11,23 @@ function formatDue(item) {
   return `Due in ${Math.round(h / 24)}d`;
 }
 
-export function TasksView({ tasks, courses, syncing, onWorkTask, onNewChat, onSync }) {
+function getEffectiveStatus(item) {
+  if (item.assignment.task_status && item.assignment.task_status !== "pending") {
+    return item.assignment.task_status;
+  }
+  return item.assignment.has_submitted ? "done" : "pending";
+}
+
+export function TasksView({
+  tasks,
+  courses,
+  syncing,
+  onWorkTask,
+  onStatusChange,
+  onNewChat,
+  onBack,
+  onSync,
+}) {
   const shell = document.createElement("div");
   shell.className = "ss-tasks-shell page-enter";
 
@@ -31,7 +47,7 @@ export function TasksView({ tasks, courses, syncing, onWorkTask, onNewChat, onSy
   title.textContent = "Canvas Tasks";
   const sub = document.createElement("p");
   sub.className = "ss-tasks-sub";
-  sub.textContent = "Search, filter, and click Work on any assignment to tackle it with StudySprite.";
+  sub.textContent = "Search, filter, update status, and click Work to tackle any assignment.";
   titleWrap.appendChild(title);
   titleWrap.appendChild(sub);
   topbar.appendChild(titleWrap);
@@ -39,24 +55,35 @@ export function TasksView({ tasks, courses, syncing, onWorkTask, onNewChat, onSy
   const actions = document.createElement("div");
   actions.className = "ss-topbar-actions";
 
+  const backBtn = document.createElement("button");
+  backBtn.type = "button";
+  backBtn.className = "ss-btn";
+  backBtn.textContent = "Back";
+  backBtn.addEventListener("click", onBack);
+
   const newChatBtn = document.createElement("button");
   newChatBtn.type = "button";
   newChatBtn.className = "ss-btn";
   newChatBtn.textContent = "New Chat";
   newChatBtn.addEventListener("click", onNewChat);
+
+  actions.appendChild(backBtn);
   actions.appendChild(newChatBtn);
   topbar.appendChild(actions);
   shell.appendChild(topbar);
 
-  // Search, Course Filter, Sort, and Status Controls
+  // Row 1: Full-width Search. Row 2: Left-aligned Filter, Sort, Status.
   const controls = document.createElement("div");
   controls.className = "ss-tasks-controls section-enter";
   controls.style.setProperty("--stagger", "1");
 
   const searchInput = document.createElement("input");
   searchInput.type = "search";
-  searchInput.className = "ss-control-input";
+  searchInput.className = "ss-control-input ss-control-search";
   searchInput.placeholder = "Search tasks or courses...";
+
+  const filterRow = document.createElement("div");
+  filterRow.className = "ss-tasks-filter-row";
 
   const courseSelect = document.createElement("select");
   courseSelect.className = "ss-control-select";
@@ -87,14 +114,17 @@ export function TasksView({ tasks, courses, syncing, onWorkTask, onNewChat, onSy
   statusSelect.setAttribute("aria-label", "Filter by status");
   statusSelect.innerHTML = `
     <option value="pending">Status: Pending</option>
-    <option value="submitted">Status: Submitted</option>
+    <option value="in_progress">Status: In Progress</option>
+    <option value="done">Status: Done</option>
     <option value="all">Status: All</option>
   `;
 
+  filterRow.appendChild(courseSelect);
+  filterRow.appendChild(sortSelect);
+  filterRow.appendChild(statusSelect);
+
   controls.appendChild(searchInput);
-  controls.appendChild(courseSelect);
-  controls.appendChild(sortSelect);
-  controls.appendChild(statusSelect);
+  controls.appendChild(filterRow);
   shell.appendChild(controls);
 
   const listWrap = document.createElement("div");
@@ -107,8 +137,8 @@ export function TasksView({ tasks, courses, syncing, onWorkTask, onNewChat, onSy
     const q = filterState.query.trim().toLowerCase();
 
     let filtered = tasks.filter((item) => {
-      if (filterState.status === "pending" && item.assignment.has_submitted) return false;
-      if (filterState.status === "submitted" && !item.assignment.has_submitted) return false;
+      const eff = getEffectiveStatus(item);
+      if (filterState.status !== "all" && eff !== filterState.status) return false;
       if (filterState.course !== "all" && String(item.assignment.course_id) !== filterState.course) {
         return false;
       }
@@ -121,9 +151,7 @@ export function TasksView({ tasks, courses, syncing, onWorkTask, onNewChat, onSy
 
     filtered = [...filtered].sort((a, b) => {
       if (filterState.sort === "due") {
-        const da = a.hours_until_due ?? 1e9;
-        const db = b.hours_until_due ?? 1e9;
-        return da - db;
+        return (a.hours_until_due ?? 1e9) - (b.hours_until_due ?? 1e9);
       }
       if (filterState.sort === "points") {
         return (b.assignment.points_possible ?? -1) - (a.assignment.points_possible ?? -1);
@@ -182,12 +210,34 @@ export function TasksView({ tasks, courses, syncing, onWorkTask, onNewChat, onSy
 
       row.appendChild(info);
 
+      const rowActions = document.createElement("div");
+      rowActions.className = "ss-task-actions";
+
+      const rowStatus = document.createElement("select");
+      rowStatus.className = "ss-control-select ss-task-status-select";
+      rowStatus.setAttribute("aria-label", `Status for ${item.assignment.name}`);
+      rowStatus.innerHTML = `
+        <option value="pending">Pending</option>
+        <option value="in_progress">In Progress</option>
+        <option value="done">Done</option>
+      `;
+      rowStatus.value = getEffectiveStatus(item);
+      rowStatus.addEventListener("change", async (e) => {
+        const nextStatus = e.target.value;
+        item.assignment.task_status = nextStatus;
+        await onStatusChange(item.assignment.id, nextStatus);
+        renderList();
+      });
+
       const workBtn = document.createElement("button");
       workBtn.type = "button";
       workBtn.className = "ss-btn ss-btn-primary";
       workBtn.textContent = "Work";
       workBtn.addEventListener("click", () => onWorkTask(item));
-      row.appendChild(workBtn);
+
+      rowActions.appendChild(rowStatus);
+      rowActions.appendChild(workBtn);
+      row.appendChild(rowActions);
 
       list.appendChild(row);
     });

@@ -1,4 +1,7 @@
-/* Chat-First view with Chat vs Tasks choosing screen + upper-right New Chat in active chats */
+/* Chat-First view supporting:
+ * - mode="home": Choosing screen (Chat vs Tasks, no topbar buttons)
+ * - mode="chat": General chat starter (4 suggestion cards + Back button) or active thread (Back, Tasks, New Chat)
+ */
 
 const V = new URL(import.meta.url).search;
 const [{ ChatComposer }, { ChatMessage }, { StudySpriteMascot3D }] = await Promise.all([
@@ -6,6 +9,25 @@ const [{ ChatComposer }, { ChatMessage }, { StudySpriteMascot3D }] = await Promi
   import(`./ChatMessage.js${V}`),
   import(`./StudySpriteMascot3D.js${V}`),
 ]);
+
+const STARTER_PROMPTS = [
+  {
+    title: "Prioritize my week",
+    body: "What should I focus on first based on due dates and points?",
+  },
+  {
+    title: "Course overview",
+    body: "Summarize my active Canvas courses and pending assignments.",
+  },
+  {
+    title: "Announcements and policies",
+    body: "Check my synced announcements for deadlines or late policies.",
+  },
+  {
+    title: "Build a study plan",
+    body: "Break down my top pending assignment into a step-by-step plan.",
+  },
+];
 
 function getGreeting() {
   const hour = new Date().getHours();
@@ -15,25 +37,34 @@ function getGreeting() {
 }
 
 export function AgentChat({
+  mode = "home",
   messages,
   sending,
   streamingText,
   flowSteps,
   status,
   onSend,
+  onEnterChat,
   onOpenTasks,
+  onGoHome,
   onNewChat,
 }) {
-  const isWelcome = !messages.length && !sending;
+  const isHomeChoosing = mode === "home" && !messages.length && !sending;
+  const isChatEmpty = mode === "chat" && !messages.length && !sending;
+
   const shell = document.createElement("div");
   shell.className = "ss-chat-shell";
 
-  if (!isWelcome) {
+  if (!isHomeChoosing) {
     const topbar = document.createElement("div");
     topbar.className = "ss-chat-topbar";
 
-    const spacer = document.createElement("div");
-    topbar.appendChild(spacer);
+    const backBtn = document.createElement("button");
+    backBtn.type = "button";
+    backBtn.className = "ss-btn";
+    backBtn.textContent = "Back";
+    backBtn.addEventListener("click", onGoHome);
+    topbar.appendChild(backBtn);
 
     const actions = document.createElement("div");
     actions.className = "ss-topbar-actions";
@@ -43,16 +74,17 @@ export function AgentChat({
     tasksBtn.className = "ss-btn";
     tasksBtn.textContent = "Tasks";
     tasksBtn.addEventListener("click", onOpenTasks);
-
-    const newChatBtn = document.createElement("button");
-    newChatBtn.type = "button";
-    newChatBtn.className = "ss-btn";
-    newChatBtn.disabled = Boolean(sending);
-    newChatBtn.textContent = "New Chat";
-    newChatBtn.addEventListener("click", onNewChat);
-
     actions.appendChild(tasksBtn);
-    actions.appendChild(newChatBtn);
+
+    if (!isChatEmpty) {
+      const newChatBtn = document.createElement("button");
+      newChatBtn.type = "button";
+      newChatBtn.className = "ss-btn";
+      newChatBtn.textContent = "New Chat";
+      newChatBtn.addEventListener("click", onNewChat);
+      actions.appendChild(newChatBtn);
+    }
+
     topbar.appendChild(actions);
     shell.appendChild(topbar);
   }
@@ -61,7 +93,7 @@ export function AgentChat({
   scrollArea.className = "ss-chat-scroll";
   scrollArea.id = "ss-chat-scroll";
 
-  if (isWelcome) {
+  if (isHomeChoosing) {
     const empty = document.createElement("div");
     empty.className = "ss-chat-welcome page-enter";
 
@@ -88,10 +120,7 @@ export function AgentChat({
       <span class="ss-prompt-title">Chat</span>
       <span class="ss-prompt-body">Start a general conversation about your courses, deadlines, or study plans.</span>
     `;
-    chatCard.addEventListener("click", () => {
-      const input = shell.querySelector(".ss-composer-input");
-      if (input) input.focus();
-    });
+    chatCard.addEventListener("click", onEnterChat);
 
     const pendingCount = status?.counts?.assignments_pending ?? 0;
     const tasksCard = document.createElement("button");
@@ -105,6 +134,39 @@ export function AgentChat({
 
     grid.appendChild(chatCard);
     grid.appendChild(tasksCard);
+    empty.appendChild(grid);
+    scrollArea.appendChild(empty);
+  } else if (isChatEmpty) {
+    const empty = document.createElement("div");
+    empty.className = "ss-chat-welcome page-enter";
+
+    const mascotWrap = document.createElement("div");
+    mascotWrap.className = "ss-welcome-mascot section-enter";
+    mascotWrap.style.setProperty("--stagger", "0");
+    mascotWrap.appendChild(StudySpriteMascot3D({ size: 128 }));
+    empty.appendChild(mascotWrap);
+
+    const heading = document.createElement("h1");
+    heading.className = "ss-welcome-title section-enter";
+    heading.style.setProperty("--stagger", "1");
+    heading.textContent = "Ask StudySprite anything.";
+    empty.appendChild(heading);
+
+    const grid = document.createElement("div");
+    grid.className = "ss-prompt-grid section-enter";
+    grid.style.setProperty("--stagger", "2");
+
+    for (const prompt of STARTER_PROMPTS) {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "ss-prompt-item";
+      card.innerHTML = `
+        <span class="ss-prompt-title">${prompt.title}</span>
+        <span class="ss-prompt-body">${prompt.body}</span>
+      `;
+      card.addEventListener("click", () => onSend(prompt.body));
+      grid.appendChild(card);
+    }
     empty.appendChild(grid);
     scrollArea.appendChild(empty);
   } else {
