@@ -306,7 +306,7 @@ export function TasksView({
 
       const workBtn = document.createElement("button");
       workBtn.type = "button";
-      workBtn.className = "ss-btn";
+      workBtn.className = effStatus === "pending" ? "ss-btn ss-btn-primary" : "ss-btn";
       workBtn.textContent = getActionLabel(effStatus);
       workBtn.addEventListener("click", () => onWorkTask(item));
 
@@ -406,7 +406,7 @@ export function TasksView({
           footerEl.className = "ss-kanban-card-footer";
           const workBtn = document.createElement("button");
           workBtn.type = "button";
-          workBtn.className = "ss-btn";
+          workBtn.className = col.key === "pending" ? "ss-btn ss-btn-primary" : "ss-btn";
           workBtn.textContent = getActionLabel(col.key);
           workBtn.addEventListener("click", () => onWorkTask(item));
           footerEl.appendChild(workBtn);
