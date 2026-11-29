@@ -37,21 +37,7 @@ function formatTitleBreaks(text) {
   return String(text || "").replace(/_/g, "_\u200B");
 }
 
-function appendPageHeader(shell, { titleText, subtitleText, onCourses }) {
-  if (onCourses) {
-    const nav = document.createElement("div");
-    nav.className = "ss-tasks-nav";
-
-    const coursesBtn = document.createElement("button");
-    coursesBtn.type = "button";
-    coursesBtn.className = "ss-btn";
-    coursesBtn.textContent = "Courses";
-    coursesBtn.addEventListener("click", onCourses);
-    nav.appendChild(coursesBtn);
-
-    shell.appendChild(nav);
-  }
-
+function appendPageHeader(shell, { titleText, subtitleText }) {
   const topbar = document.createElement("div");
   topbar.className = "ss-topbar";
 
