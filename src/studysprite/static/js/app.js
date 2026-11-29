@@ -1,17 +1,20 @@
-/* StudySprite Pure Chat-First App Store (SQLite Sprite Persistence + SSE Streaming) */
+/* StudySprite Pure Chat & Tasks App Store (SQLite Sprite Persistence + SSE Streaming) */
 
 const V = new URL(import.meta.url).search;
-const [{ api }, { AgentChat }, { renderFlowSteps }, { NavSidebar }, { renderMarkdown }] =
+const [{ api }, { AgentChat }, { renderFlowSteps }, { NavSidebar }, { TasksView }, { renderMarkdown }] =
   await Promise.all([
     import(`./api.js${V}`),
     import(`./components/AgentChat.js${V}`),
     import(`./components/ChatMessage.js${V}`),
     import(`./components/NavSidebar.js${V}`),
+    import(`./components/TasksView.js${V}`),
     import(`./markdown.js${V}`),
   ]);
 
 const state = {
+  route: "chat",
   status: null,
+  tasks: [],
   chats: [],
   activeChatId: null,
   messagesByChat: {},
@@ -31,12 +34,20 @@ function getActiveMessages() {
 
 function handleNewChat() {
   if (state.sending) return;
+  state.route = "chat";
   state.activeChatId = null;
+  render();
+}
+
+function handleOpenTasks() {
+  if (state.sending) return;
+  state.route = "tasks";
   render();
 }
 
 async function handleSelectChat(chatId) {
   if (state.sending) return;
+  state.route = "chat";
   state.activeChatId = chatId;
   if (!state.messagesByChat[chatId]) {
     try {
@@ -49,10 +60,26 @@ async function handleSelectChat(chatId) {
   render();
 }
 
+async function handleWorkTask(item) {
+  if (state.sending) return;
+  state.route = "chat";
+  state.activeChatId = null;
+  const course = item.assignment.course_name || "my course";
+  const prompt =
+    `Let's work on "${item.assignment.name}" (assignment_id=${item.assignment.id}) for ${course}. ` +
+    `Scaffold its workspace on disk if needed, read its brief, and give me a clear step-by-step plan to get started.`;
+  await handleSend(prompt);
+}
+
 async function refreshServerState() {
-  const [status, chatsRes] = await Promise.all([api.getStatus(), api.listChats()]);
+  const [status, chatsRes, triageRes] = await Promise.all([
+    api.getStatus(),
+    api.listChats(),
+    api.getTriage(),
+  ]);
   state.status = status;
   state.chats = chatsRes.chats || [];
+  state.tasks = triageRes.items || [];
 }
 
 async function handleSync() {
@@ -154,18 +181,21 @@ async function handleSend(text) {
 
 function render() {
   const activeMsgs = getActiveMessages();
-  const isWelcome = !activeMsgs.length && !state.sending;
+  const isWelcome = state.route === "chat" && !activeMsgs.length && !state.sending;
 
   root.innerHTML = "";
   root.className = isWelcome ? "ss-layout ss-layout-welcome" : "ss-layout";
 
   root.appendChild(
     NavSidebar({
+      route: state.route,
+      tasks: state.tasks,
       chats: state.chats,
       activeChatId: state.activeChatId,
       syncing: state.syncing,
       syncNote: state.syncNote,
-      onNewChat: handleNewChat,
+      onOpenTasks: handleOpenTasks,
+      onWorkTask: handleWorkTask,
       onSelectChat: handleSelectChat,
       onSync: handleSync,
     })
@@ -173,16 +203,31 @@ function render() {
 
   const main = document.createElement("main");
   main.className = "ss-main-chat";
-  main.appendChild(
-    AgentChat({
-      messages: activeMsgs,
-      sending: state.sending,
-      streamingText: state.streamingText,
-      flowSteps: state.flowSteps,
-      status: state.status,
-      onSend: handleSend,
-    })
-  );
+
+  if (state.route === "tasks") {
+    main.appendChild(
+      TasksView({
+        tasks: state.tasks,
+        syncing: state.syncing,
+        onWorkTask: handleWorkTask,
+        onNewChat: handleNewChat,
+        onSync: handleSync,
+      })
+    );
+  } else {
+    main.appendChild(
+      AgentChat({
+        messages: activeMsgs,
+        sending: state.sending,
+        streamingText: state.streamingText,
+        flowSteps: state.flowSteps,
+        status: state.status,
+        onSend: handleSend,
+        onOpenTasks: handleOpenTasks,
+        onNewChat: handleNewChat,
+      })
+    );
+  }
 
   root.appendChild(main);
 }

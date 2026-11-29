@@ -1,4 +1,4 @@
-/* Pure Chat-First view composing ChatMessage, ChatComposer, and 3D StudySpriteMascot3D */
+/* Chat-First view with Chat vs Tasks choosing screen + upper-right New Chat in active chats */
 
 const V = new URL(import.meta.url).search;
 const [{ ChatComposer }, { ChatMessage }, { StudySpriteMascot3D }] = await Promise.all([
@@ -7,25 +7,6 @@ const [{ ChatComposer }, { ChatMessage }, { StudySpriteMascot3D }] = await Promi
   import(`./StudySpriteMascot3D.js${V}`),
 ]);
 
-const STARTER_PROMPTS = [
-  {
-    title: "Prioritize my week",
-    body: "What should I focus on first based on due dates and points?",
-  },
-  {
-    title: "Course overview",
-    body: "Summarize my active Canvas courses and pending assignments.",
-  },
-  {
-    title: "Announcements and policies",
-    body: "Check my synced announcements for deadlines or late policies.",
-  },
-  {
-    title: "Build a study plan",
-    body: "Break down my top pending assignment into a step-by-step plan.",
-  },
-];
-
 function getGreeting() {
   const hour = new Date().getHours();
   if (hour < 12) return "Good morning";
@@ -33,10 +14,48 @@ function getGreeting() {
   return "Good evening";
 }
 
-export function AgentChat({ messages, sending, streamingText, flowSteps, status, onSend }) {
+export function AgentChat({
+  messages,
+  sending,
+  streamingText,
+  flowSteps,
+  status,
+  onSend,
+  onOpenTasks,
+  onNewChat,
+}) {
   const isWelcome = !messages.length && !sending;
   const shell = document.createElement("div");
   shell.className = "ss-chat-shell";
+
+  if (!isWelcome) {
+    const topbar = document.createElement("div");
+    topbar.className = "ss-chat-topbar";
+
+    const spacer = document.createElement("div");
+    topbar.appendChild(spacer);
+
+    const actions = document.createElement("div");
+    actions.className = "ss-topbar-actions";
+
+    const tasksBtn = document.createElement("button");
+    tasksBtn.type = "button";
+    tasksBtn.className = "ss-btn";
+    tasksBtn.textContent = "Tasks";
+    tasksBtn.addEventListener("click", onOpenTasks);
+
+    const newChatBtn = document.createElement("button");
+    newChatBtn.type = "button";
+    newChatBtn.className = "ss-btn";
+    newChatBtn.disabled = Boolean(sending);
+    newChatBtn.textContent = "New Chat";
+    newChatBtn.addEventListener("click", onNewChat);
+
+    actions.appendChild(tasksBtn);
+    actions.appendChild(newChatBtn);
+    topbar.appendChild(actions);
+    shell.appendChild(topbar);
+  }
 
   const scrollArea = document.createElement("div");
   scrollArea.className = "ss-chat-scroll";
@@ -62,18 +81,30 @@ export function AgentChat({ messages, sending, streamingText, flowSteps, status,
     grid.className = "ss-prompt-grid section-enter";
     grid.style.setProperty("--stagger", "2");
 
-    for (const prompt of STARTER_PROMPTS) {
-      const card = document.createElement("button");
-      card.type = "button";
-      card.className = "ss-prompt-item";
-      card.disabled = Boolean(sending);
-      card.innerHTML = `
-        <span class="ss-prompt-title">${prompt.title}</span>
-        <span class="ss-prompt-body">${prompt.body}</span>
-      `;
-      card.addEventListener("click", () => onSend(prompt.body));
-      grid.appendChild(card);
-    }
+    const chatCard = document.createElement("button");
+    chatCard.type = "button";
+    chatCard.className = "ss-prompt-item";
+    chatCard.innerHTML = `
+      <span class="ss-prompt-title">Chat</span>
+      <span class="ss-prompt-body">Start a general conversation about your courses, deadlines, or study plans.</span>
+    `;
+    chatCard.addEventListener("click", () => {
+      const input = shell.querySelector(".ss-composer-input");
+      if (input) input.focus();
+    });
+
+    const pendingCount = status?.counts?.assignments_pending ?? 0;
+    const tasksCard = document.createElement("button");
+    tasksCard.type = "button";
+    tasksCard.className = "ss-prompt-item";
+    tasksCard.innerHTML = `
+      <span class="ss-prompt-title">Tasks</span>
+      <span class="ss-prompt-body">Browse ${pendingCount} synced Canvas assignments and click Work to tackle them on the go.</span>
+    `;
+    tasksCard.addEventListener("click", onOpenTasks);
+
+    grid.appendChild(chatCard);
+    grid.appendChild(tasksCard);
     empty.appendChild(grid);
     scrollArea.appendChild(empty);
   } else {
@@ -112,7 +143,6 @@ export function AgentChat({ messages, sending, streamingText, flowSteps, status,
   shell.appendChild(
     ChatComposer({
       sending,
-      modelName: status?.gemini_model,
       onSend,
     })
   );

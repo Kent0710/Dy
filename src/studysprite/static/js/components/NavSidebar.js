@@ -1,11 +1,14 @@
-/* Sidebar component: Title, Description, New Chat, Chats, Sync ONLY */
+/* Sidebar component: Title, Description, Tasks, Chats, Sync (no New Chat button) */
 
 export function NavSidebar({
+  route,
+  tasks,
   chats,
   activeChatId,
   syncing,
   syncNote,
-  onNewChat,
+  onOpenTasks,
+  onWorkTask,
   onSelectChat,
   onSync,
 }) {
@@ -23,20 +26,50 @@ export function NavSidebar({
   `;
   top.appendChild(brand);
 
-  const newChatBtn = document.createElement("button");
-  newChatBtn.type = "button";
-  newChatBtn.className = "ss-btn ss-new-chat-btn";
-  newChatBtn.textContent = "New Chat";
-  newChatBtn.addEventListener("click", onNewChat);
-  top.appendChild(newChatBtn);
+  // Tasks Section
+  const tasksSection = document.createElement("div");
+  tasksSection.className = "ss-sidebar-group";
 
+  const tasksHeader = document.createElement("button");
+  tasksHeader.type = "button";
+  tasksHeader.className = "ss-sidebar-heading-btn";
+  tasksHeader.textContent = "Tasks";
+  if (route === "tasks") {
+    tasksHeader.setAttribute("aria-current", "page");
+  }
+  tasksHeader.addEventListener("click", onOpenTasks);
+  tasksSection.appendChild(tasksHeader);
+
+  const tasksList = document.createElement("nav");
+  tasksList.className = "ss-chats-list";
+  tasksList.setAttribute("aria-label", "Tasks");
+
+  if (!tasks.length) {
+    const empty = document.createElement("div");
+    empty.className = "ss-chats-empty";
+    empty.textContent = "No pending tasks";
+    tasksList.appendChild(empty);
+  } else {
+    for (const item of tasks.slice(0, 5)) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ss-chat-nav-item";
+      btn.textContent = item.assignment.name;
+      btn.addEventListener("click", () => onWorkTask(item));
+      tasksList.appendChild(btn);
+    }
+  }
+  tasksSection.appendChild(tasksList);
+  top.appendChild(tasksSection);
+
+  // Chats Section
   const chatsSection = document.createElement("div");
-  chatsSection.className = "ss-chats-section";
+  chatsSection.className = "ss-sidebar-group ss-sidebar-group-grow";
 
-  const label = document.createElement("div");
-  label.className = "ss-chats-label";
-  label.textContent = "Chats";
-  chatsSection.appendChild(label);
+  const chatsLabel = document.createElement("div");
+  chatsLabel.className = "ss-chats-label";
+  chatsLabel.textContent = "Chats";
+  chatsSection.appendChild(chatsLabel);
 
   const list = document.createElement("nav");
   list.className = "ss-chats-list";
@@ -53,7 +86,7 @@ export function NavSidebar({
       btn.type = "button";
       btn.className = "ss-chat-nav-item";
       btn.textContent = chat.title;
-      if (chat.id === activeChatId) {
+      if (route === "chat" && chat.id === activeChatId) {
         btn.setAttribute("aria-current", "page");
       }
       btn.addEventListener("click", () => onSelectChat(chat.id));
