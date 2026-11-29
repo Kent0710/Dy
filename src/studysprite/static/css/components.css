@@ -352,6 +352,10 @@ body {
   justify-content: center;
 }
 
+.ss-drawer-close {
+  display: none;
+}
+
 .ss-topbar-actions {
   display: flex;
   align-items: center;
