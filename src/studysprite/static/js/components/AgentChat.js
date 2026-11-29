@@ -46,6 +46,7 @@ export function AgentChat({
   flowSteps,
   modules = [],
   status,
+  animate = true,
   onSend,
   onStop,
   onEnterChat,
@@ -143,7 +144,7 @@ export function AgentChat({
     scrollArea.appendChild(empty);
   } else {
     const thread = document.createElement("div");
-    thread.className = "ss-chat-thread page-enter";
+    thread.className = animate ? "ss-chat-thread page-enter" : "ss-chat-thread";
 
     const lastAssistantIdx = messages.reduce(
       (acc, m, idx) => (m.role === "assistant" ? idx : acc),
@@ -153,7 +154,7 @@ export function AgentChat({
     messages.forEach((msg, idx) => {
       const isLatest3d = !sending && idx === lastAssistantIdx;
       thread.appendChild(
-        ChatMessage({ role: msg.role, text: msg.text, use3d: isLatest3d })
+        ChatMessage({ role: msg.role, text: msg.text, use3d: isLatest3d, animate })
       );
     });
 

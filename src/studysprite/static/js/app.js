@@ -290,11 +290,11 @@ async function handleSend(text, opts = {}) {
     delete state.streamingByChat[chatId];
     delete state.flowByChat[chatId];
     delete state.abortByChat[chatId];
-    render();
+    render({ animate: false });
   }
 }
 
-function render() {
+function render({ animate = true } = {}) {
   const activeMsgs = getActiveMessages();
   const activeSending = isChatSending(state.activeChatId);
   const isWelcome = state.route !== "tasks" && !activeMsgs.length && !activeSending;
@@ -345,6 +345,7 @@ function render() {
         flowSteps: state.flowByChat[state.activeChatId] || [],
         modules: state.modules,
         status: state.status,
+        animate,
         onSend: handleSend,
         onStop: () => handleStop(state.activeChatId),
         onEnterChat: handleEnterChat,

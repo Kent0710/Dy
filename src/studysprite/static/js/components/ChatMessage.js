@@ -34,12 +34,14 @@ export function ChatMessage({
   streaming = false,
   flowSteps = [],
   use3d = false,
+  animate = true,
 }) {
   const turn = document.createElement("article");
+  const enterCls = animate ? " message-enter" : "";
   turn.className =
     role === "user"
-      ? "ss-turn ss-turn-user message-enter"
-      : "ss-turn ss-turn-assistant message-enter";
+      ? `ss-turn ss-turn-user${enterCls}`
+      : `ss-turn ss-turn-assistant${enterCls}`;
 
   if (role === "assistant") {
     const avatarWrap = document.createElement("div");
