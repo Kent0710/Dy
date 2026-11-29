@@ -87,6 +87,13 @@ body {
   color: var(--ink-secondary);
 }
 
+.ss-sidebar-actions {
+  margin-top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 .ss-sidebar-group {
   margin-top: var(--space-5);
   display: flex;

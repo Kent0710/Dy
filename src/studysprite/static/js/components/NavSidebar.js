@@ -107,6 +107,34 @@ export function NavSidebar({
 
   top.appendChild(brandRow);
 
+  const navActions = document.createElement("div");
+  navActions.className = "ss-sidebar-actions";
+
+  const newChatNavBtn = document.createElement("button");
+  newChatNavBtn.type = "button";
+  newChatNavBtn.className = "ss-chat-nav-item";
+  newChatNavBtn.innerHTML = `${CHAT_ICON_SVG}<span class="ss-chat-nav-text">New Chat</span>`;
+  newChatNavBtn.addEventListener("click", () => {
+    setOpen(false);
+    onNewChat();
+  });
+
+  const tasksNavBtn = document.createElement("button");
+  tasksNavBtn.type = "button";
+  tasksNavBtn.className = "ss-chat-nav-item";
+  tasksNavBtn.innerHTML = `${TASK_ICON_SVG}<span class="ss-chat-nav-text">Tasks</span>`;
+  if (route === "tasks") {
+    tasksNavBtn.setAttribute("aria-current", "page");
+  }
+  tasksNavBtn.addEventListener("click", () => {
+    setOpen(false);
+    onOpenTasks();
+  });
+
+  navActions.appendChild(newChatNavBtn);
+  navActions.appendChild(tasksNavBtn);
+  top.appendChild(navActions);
+
   const chatsSection = document.createElement("div");
   chatsSection.className = "ss-sidebar-group ss-sidebar-group-grow";
 
