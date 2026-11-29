@@ -248,7 +248,7 @@ async function handleSend(text, opts = {}) {
   state.streamingByChat[chatId] = "";
   state.flowByChat[chatId] = [];
   state.abortByChat[chatId] = controller;
-  render();
+  render({ animate: existing.length === 0 });
 
   try {
     const finalReply = await api.chatStream(
