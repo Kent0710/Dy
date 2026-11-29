@@ -61,31 +61,15 @@ export function NavSidebar({
     { passive: true }
   );
 
-  mobileHeader.appendChild(toggleBtn);
-
   const mobileBrand = document.createElement("button");
   mobileBrand.type = "button";
   mobileBrand.className = "ss-mobile-header-brand";
   mobileBrand.setAttribute("aria-label", "StudySprite Home");
   mobileBrand.textContent = "StudySprite";
   mobileBrand.addEventListener("click", onGoHome);
+
   mobileHeader.appendChild(mobileBrand);
-
-  const mobileActions = document.createElement("div");
-  mobileActions.className = "ss-mobile-header-actions";
-
-  if (route !== "home") {
-    const homeBtn = document.createElement("button");
-    homeBtn.type = "button";
-    homeBtn.className = "ss-btn ss-btn-icon";
-    homeBtn.setAttribute("aria-label", "Home");
-    homeBtn.title = "Home";
-    homeBtn.innerHTML = HOME_ICON_SVG;
-    homeBtn.addEventListener("click", onGoHome);
-    mobileActions.appendChild(homeBtn);
-  }
-
-  mobileHeader.appendChild(mobileActions);
+  mobileHeader.appendChild(toggleBtn);
 
   const top = document.createElement("div");
   top.className = "ss-sidebar-top";
