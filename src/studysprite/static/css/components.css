@@ -217,19 +217,20 @@ body {
   position: absolute;
   top: var(--glow-y, 45%);
   left: var(--glow-x, 50%);
-  width: min(600px, 82vw);
-  height: min(520px, 72vh);
+  width: min(360px, 52vw);
+  height: min(320px, 46vh);
   pointer-events: none;
   z-index: 0;
   border-radius: 26% 74% 44% 56% / 68% 28% 72% 32%;
   background: radial-gradient(
-    ellipse at 45% 45%,
-    var(--glow-b) 0%,
-    var(--glow-a) 38%,
-    transparent 74%
+    ellipse at 50% 50%,
+    var(--glow-core) 0%,
+    var(--glow-b) 28%,
+    var(--glow-a) 54%,
+    transparent 76%
   );
-  box-shadow: 0 0 90px var(--glow-a);
-  filter: blur(50px);
+  box-shadow: 0 0 70px var(--glow-a);
+  filter: blur(36px);
   opacity: 1;
   animation: ss-ambient-glow 6.5s ease-in-out infinite;
 }

@@ -26,8 +26,9 @@
   --border-strong: rgba(0, 0, 0, 0.16);
   --shadow-focus: 0 2px 12px rgba(0, 0, 0, 0.05);
   --dot-grid-color: rgba(0, 0, 0, 0.085);
-  --glow-a: rgba(37, 99, 235, 0.44);
-  --glow-b: rgba(56, 189, 248, 0.36);
+  --glow-core: rgba(96, 185, 255, 0.72);
+  --glow-a: rgba(37, 99, 235, 0.56);
+  --glow-b: rgba(56, 189, 248, 0.48);
 
   /* Liquid Glass */
   --glass-bg: rgba(255, 255, 255, 0.56);
@@ -101,8 +102,9 @@
     --border-strong: rgba(255, 255, 255, 0.18);
     --shadow-focus: 0 2px 14px rgba(0, 0, 0, 0.35);
     --dot-grid-color: rgba(255, 255, 255, 0.075);
-    --glow-a: rgba(59, 130, 246, 0.46);
-    --glow-b: rgba(34, 211, 238, 0.34);
+    --glow-core: rgba(140, 232, 255, 0.82);
+    --glow-a: rgba(59, 130, 246, 0.62);
+    --glow-b: rgba(34, 211, 238, 0.48);
 
     --glass-bg: rgba(36, 36, 38, 0.46);
     --glass-bg-hover: rgba(48, 48, 52, 0.62);
@@ -137,8 +139,9 @@
   --border-strong: rgba(255, 255, 255, 0.18);
   --shadow-focus: 0 2px 14px rgba(0, 0, 0, 0.35);
   --dot-grid-color: rgba(255, 255, 255, 0.075);
-  --glow-a: rgba(59, 130, 246, 0.46);
-  --glow-b: rgba(34, 211, 238, 0.34);
+  --glow-core: rgba(140, 232, 255, 0.82);
+  --glow-a: rgba(59, 130, 246, 0.62);
+  --glow-b: rgba(34, 211, 238, 0.48);
 
   --glass-bg: rgba(36, 36, 38, 0.46);
   --glass-bg-hover: rgba(48, 48, 52, 0.62);
