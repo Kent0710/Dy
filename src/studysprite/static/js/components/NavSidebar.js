@@ -6,6 +6,9 @@ export const CHAT_ICON_SVG =
 export const TASK_ICON_SVG =
   '<svg class="ss-chat-nav-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M5.5 8.2l1.8 1.8 3.4-3.6"/></svg>';
 
+const HOME_ICON_SVG =
+  '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7.2 8 2.5l5.5 4.7v6a1 1 0 0 1-1 1h-3v-4h-3v4h-3a1 1 0 0 1-1-1z"/></svg>';
+
 export function NavSidebar({
   route,
   chats,
@@ -14,6 +17,9 @@ export function NavSidebar({
   syncNote,
   onSelectChat,
   onSync,
+  onGoHome,
+  onOpenTasks,
+  onNewChat,
 }) {
   const aside = document.createElement("aside");
   aside.className = "ss-sidebar";
@@ -72,6 +78,18 @@ export function NavSidebar({
   const footer = document.createElement("div");
   footer.className = "ss-sidebar-footer";
 
+  const contextBtn = document.createElement("button");
+  contextBtn.type = "button";
+  contextBtn.className = "ss-btn ss-mobile-only-btn";
+  if (route === "tasks") {
+    contextBtn.textContent = "New Chat";
+    contextBtn.addEventListener("click", onNewChat);
+  } else {
+    contextBtn.textContent = "Tasks";
+    contextBtn.addEventListener("click", onOpenTasks);
+  }
+  footer.appendChild(contextBtn);
+
   const syncBtn = document.createElement("button");
   syncBtn.type = "button";
   syncBtn.className = "ss-btn";
@@ -79,6 +97,15 @@ export function NavSidebar({
   syncBtn.textContent = syncing ? "Syncing..." : "Sync";
   syncBtn.addEventListener("click", onSync);
   footer.appendChild(syncBtn);
+
+  const homeBtn = document.createElement("button");
+  homeBtn.type = "button";
+  homeBtn.className = "ss-btn ss-btn-icon ss-mobile-only-btn";
+  homeBtn.setAttribute("aria-label", "Home");
+  homeBtn.title = "Home";
+  homeBtn.innerHTML = HOME_ICON_SVG;
+  homeBtn.addEventListener("click", onGoHome);
+  footer.appendChild(homeBtn);
 
   if (syncNote) {
     const caption = document.createElement("div");

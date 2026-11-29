@@ -289,6 +289,9 @@ function render() {
       syncNote: state.syncNote,
       onSelectChat: handleSelectChat,
       onSync: handleSync,
+      onGoHome: handleGoHome,
+      onOpenTasks: handleOpenTasks,
+      onNewChat: handleNewChat,
     })
   );
 
