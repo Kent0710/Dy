@@ -19,42 +19,21 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Layout Shell — Full-bleed twilight backdrop under floating liquid-glass sidebar + chat */
+/* Layout Shell */
 .ss-layout {
-  position: relative;
   display: grid;
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   min-height: 100vh;
-  background-color: var(--bg-canvas);
-  background-image: url("/static/img/chat-bg.jpg");
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
 }
 
-.ss-layout::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  background: var(--chat-scrim);
-  pointer-events: none;
-  z-index: 0;
-}
-
-/* Floating Liquid Glass Sidebar */
+/* Sidebar — Title, Description, New Chat, Chats, Sync ONLY */
 .ss-sidebar {
   position: sticky;
-  top: 14px;
-  z-index: 2;
-  height: calc(100vh - 28px);
-  margin: 14px 0 14px 14px;
-  border-radius: var(--radius-glass);
-  background: var(--glass-sidebar);
-  backdrop-filter: blur(24px) saturate(165%);
-  -webkit-backdrop-filter: blur(24px) saturate(165%);
-  border: 1px solid var(--glass-highlight);
-  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-glass);
-  padding: var(--space-5) var(--space-4);
+  top: 0;
+  height: 100vh;
+  background: var(--bg-subtle);
+  border-right: 1px solid var(--border-hairline);
+  padding: var(--space-6) var(--space-4);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -210,25 +189,42 @@ body {
 
 /* Main Chat Surface */
 .ss-main-chat {
-  position: relative;
-  z-index: 1;
   display: flex;
   flex-direction: column;
   height: 100vh;
   min-width: 0;
-  background: transparent;
+  background: var(--bg-canvas);
 }
 
 .ss-chat-shell {
   position: relative;
-  z-index: 1;
   display: flex;
   flex-direction: column;
   height: 100%;
   width: 100%;
+  overflow: hidden;
+}
+
+.ss-chat-shell-welcome {
+  background-image: radial-gradient(var(--dot-grid-color) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.ss-chat-shell-welcome::before {
+  content: "";
+  position: absolute;
+  inset: -22%;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 46% 38% at 32% 34%, var(--glow-a), transparent 72%),
+    radial-gradient(ellipse 42% 36% at 68% 64%, var(--glow-b), transparent 74%);
+  animation: ss-ambient-glow 16s ease-in-out infinite;
 }
 
 .ss-chat-scroll {
+  position: relative;
+  z-index: 1;
   flex: 1;
   overflow-y: auto;
   padding: var(--space-10) var(--space-6) var(--space-6);
@@ -276,9 +272,7 @@ body {
   appearance: none;
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-lg);
-  background: var(--surface-glass);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--bg-subtle);
   padding: var(--space-4);
   text-align: left;
   font-family: inherit;
@@ -290,7 +284,7 @@ body {
 }
 
 .ss-prompt-item:hover:not(:disabled) {
-  background: var(--surface-glass-hover);
+  background: var(--bg-hover);
   border-color: var(--border-strong);
   transform: translateY(-1px);
 }
@@ -330,9 +324,7 @@ body {
   align-self: flex-end;
   width: fit-content;
   max-width: min(76%, 540px);
-  background: var(--surface-glass-strong);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--bg-subtle);
   border: 1px solid var(--border-hairline);
   margin-left: auto;
 }
@@ -355,12 +347,7 @@ body {
 .ss-assistant-content {
   flex: 1;
   min-width: 0;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-lg);
-  background: var(--surface-prose);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--border-hairline);
+  padding-top: 8px;
 }
 
 .ss-chat-role {
@@ -434,6 +421,8 @@ body {
 
 /* Sticky Bottom Composer */
 .ss-composer-dock {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 768px;
   margin: 0 auto;
@@ -444,9 +433,7 @@ body {
 .ss-composer-box {
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
-  background: var(--surface-glass-strong);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: var(--bg-canvas);
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
   display: flex;
   flex-direction: row;
@@ -481,12 +468,6 @@ body {
 
 .ss-composer-send {
   flex-shrink: 0;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .ss-status-line {
@@ -519,11 +500,11 @@ body {
 
   .ss-sidebar {
     position: sticky;
-    top: 10px;
+    top: 0;
     z-index: 10;
     height: auto;
-    margin: 10px 10px 0;
-    border-radius: var(--radius-glass);
+    border-right: none;
+    border-bottom: 1px solid var(--border-hairline);
     padding: var(--space-3) var(--space-4);
     flex-direction: row;
     align-items: center;

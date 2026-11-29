@@ -33,15 +33,16 @@ function getGreeting() {
   return "Good evening";
 }
 
-export function AgentChat({ messages, sending, streamingText, flowSteps, status, onSend, onStop }) {
+export function AgentChat({ messages, sending, streamingText, flowSteps, status, onSend }) {
+  const isWelcome = !messages.length && !sending;
   const shell = document.createElement("div");
-  shell.className = "ss-chat-shell";
+  shell.className = isWelcome ? "ss-chat-shell ss-chat-shell-welcome" : "ss-chat-shell";
 
   const scrollArea = document.createElement("div");
   scrollArea.className = "ss-chat-scroll";
   scrollArea.id = "ss-chat-scroll";
 
-  if (!messages.length && !sending) {
+  if (isWelcome) {
     const empty = document.createElement("div");
     empty.className = "ss-chat-welcome page-enter";
 
@@ -113,7 +114,6 @@ export function AgentChat({ messages, sending, streamingText, flowSteps, status,
       sending,
       modelName: status?.gemini_model,
       onSend,
-      onStop,
     })
   );
 

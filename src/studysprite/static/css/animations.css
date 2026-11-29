@@ -100,6 +100,19 @@
   animation: ss-message-enter 220ms var(--ease-out-expo) both;
 }
 
+@keyframes ss-ambient-glow {
+  0%,
+  100% {
+    transform: translate3d(-6%, -4%, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(7%, 3%, 0) scale(1.06);
+  }
+  66% {
+    transform: translate3d(-3%, 6%, 0) scale(0.97);
+  }
+}
+
 /* Living StudySprite Mascot Animations — Energetic Variety */
 @keyframes ss-mascot-breathe {
   0%,
@@ -383,7 +396,8 @@
   .ss-mascot-shadow,
   .ss-mascot-eye-left,
   .ss-mascot-eye-right,
-  .ss-thinking-dots span {
+  .ss-thinking-dots span,
+  .ss-chat-shell-welcome::before {
     animation: none !important;
     opacity: 1;
     transform: none;
