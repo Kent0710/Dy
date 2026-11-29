@@ -392,8 +392,8 @@ body {
   font-size: var(--text-xl);
   font-weight: 600;
   color: var(--ink-primary);
-  overflow-wrap: anywhere;
-  word-break: break-word;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .ss-tasks-sub {

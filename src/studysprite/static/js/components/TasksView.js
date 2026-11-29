@@ -33,6 +33,10 @@ function getActionLabel(status) {
   return "Work";
 }
 
+function formatTitleBreaks(text) {
+  return String(text || "").replace(/_/g, "_\u200B");
+}
+
 function appendPageHeader(shell, { titleText, subtitleText, onCourses }) {
   if (onCourses) {
     const nav = document.createElement("div");
@@ -54,7 +58,7 @@ function appendPageHeader(shell, { titleText, subtitleText, onCourses }) {
   const titleWrap = document.createElement("div");
   const title = document.createElement("h1");
   title.className = "ss-tasks-title";
-  title.textContent = titleText;
+  title.textContent = formatTitleBreaks(titleText);
   const sub = document.createElement("p");
   sub.className = "ss-tasks-sub";
   sub.textContent = subtitleText;
@@ -155,7 +159,7 @@ export function TasksView({
 
         const nameEl = document.createElement("div");
         nameEl.className = "ss-course-card-name";
-        nameEl.textContent = c.name;
+        nameEl.textContent = formatTitleBreaks(c.name);
         card.appendChild(nameEl);
 
         const metaEl = document.createElement("div");
