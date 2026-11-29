@@ -331,6 +331,7 @@ body {
 .ss-tasks-shell {
   height: 100%;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: var(--space-6) var(--space-8) var(--space-10);
   width: 100%;
 }
@@ -343,6 +344,12 @@ body {
   padding-bottom: var(--space-6);
   border-bottom: 1px solid var(--border-hairline);
   margin-bottom: var(--space-6);
+  min-width: 0;
+}
+
+.ss-topbar > div {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .ss-tasks-title {
@@ -350,12 +357,15 @@ body {
   font-size: var(--text-xl);
   font-weight: 600;
   color: var(--ink-primary);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .ss-tasks-sub {
   margin: var(--space-1) 0 0;
   font-size: var(--text-sm);
   color: var(--ink-secondary);
+  overflow-wrap: anywhere;
 }
 
 .ss-tasks-list {
