@@ -12,7 +12,7 @@ set -euo pipefail
 SPRITE_NAME="${SPRITE_NAME:-studysprite}"
 CANVAS_GATEWAY_URL="${CANVAS_GATEWAY_URL:?Set CANVAS_GATEWAY_URL to your Sprites Custom API Gateway URL}"
 GEMINI_GATEWAY_URL="${GEMINI_GATEWAY_URL:?Set GEMINI_GATEWAY_URL to your Sprites Gemini Gateway URL}"
-GEMINI_MODEL="${GEMINI_MODEL:-gemma-4-31b-it}"
+GEMINI_MODEL="${GEMINI_MODEL:-gemini-3.5-flash-lite}"
 
 echo "==> Checking sprite CLI..."
 command -v sprite >/dev/null 2>&1 || { echo "Install sprite CLI first."; exit 1; }
