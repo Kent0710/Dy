@@ -115,7 +115,7 @@ export function AgentChat({
     empty.appendChild(heading);
 
     const grid = document.createElement("div");
-    grid.className = "ss-prompt-grid section-enter";
+    grid.className = "ss-prompt-grid ss-home-grid section-enter";
     grid.style.setProperty("--stagger", "2");
 
     const chatCard = document.createElement("button");
