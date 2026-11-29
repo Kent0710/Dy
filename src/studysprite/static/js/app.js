@@ -231,6 +231,11 @@ function render() {
   if (isWelcome) {
     const aurora = document.createElement("div");
     aurora.className = "ss-aurora-layer";
+    aurora.innerHTML = `
+      <span class="ss-aurora-lobe ss-aurora-lobe-a"></span>
+      <span class="ss-aurora-lobe ss-aurora-lobe-b"></span>
+      <span class="ss-aurora-lobe ss-aurora-lobe-c"></span>
+    `;
     root.appendChild(aurora);
   }
 
