@@ -24,6 +24,7 @@ const state = {
   sendingByChat: {},
   streamingByChat: {},
   flowByChat: {},
+  abortByChat: {},
 };
 
 const root = document.getElementById("app");
@@ -187,6 +188,13 @@ function updateStreamingDom(chatId, fullText) {
   }
 }
 
+function handleStop(chatId = state.activeChatId) {
+  const controller = chatId ? state.abortByChat[chatId] : null;
+  if (controller) {
+    controller.abort();
+  }
+}
+
 async function handleSend(text, opts = {}) {
   state.route = "chat";
   let chatId = opts.chatId || state.activeChatId;
@@ -205,22 +213,30 @@ async function handleSend(text, opts = {}) {
 
   const existing = state.messagesByChat[chatId] || [];
   const priorHistory = existing.slice(-8);
+  const controller = new AbortController();
   state.messagesByChat[chatId] = [...existing, { role: "user", text }];
   state.sendingByChat[chatId] = true;
   state.streamingByChat[chatId] = "";
   state.flowByChat[chatId] = [];
+  state.abortByChat[chatId] = controller;
   render();
 
   try {
-    const finalReply = await api.chatStream(text, priorHistory, chatId, (evt) => {
-      if (evt.type === "step") {
-        state.flowByChat[chatId] = [...(state.flowByChat[chatId] || []), evt.step];
-        updateFlowDom(chatId, state.flowByChat[chatId]);
-      } else if (evt.type === "chunk") {
-        state.streamingByChat[chatId] = evt.fullText;
-        updateStreamingDom(chatId, evt.fullText);
-      }
-    });
+    const finalReply = await api.chatStream(
+      text,
+      priorHistory,
+      chatId,
+      (evt) => {
+        if (evt.type === "step") {
+          state.flowByChat[chatId] = [...(state.flowByChat[chatId] || []), evt.step];
+          updateFlowDom(chatId, state.flowByChat[chatId]);
+        } else if (evt.type === "chunk") {
+          state.streamingByChat[chatId] = evt.fullText;
+          updateStreamingDom(chatId, evt.fullText);
+        }
+      },
+      controller.signal
+    );
     const replyText = finalReply.trim() || "No response returned.";
     state.messagesByChat[chatId] = [
       ...(state.messagesByChat[chatId] || []),
@@ -228,14 +244,23 @@ async function handleSend(text, opts = {}) {
     ];
     await refreshServerState();
   } catch (err) {
-    state.messagesByChat[chatId] = [
-      ...(state.messagesByChat[chatId] || []),
-      { role: "assistant", text: `Error: ${err.message}` },
-    ];
+    if (err.name === "AbortError") {
+      const partial = (state.streamingByChat[chatId] || "").trim();
+      state.messagesByChat[chatId] = [
+        ...(state.messagesByChat[chatId] || []),
+        { role: "assistant", text: partial ? `${partial}\n\n*(Stopped)*` : "*(Stopped)*" },
+      ];
+    } else {
+      state.messagesByChat[chatId] = [
+        ...(state.messagesByChat[chatId] || []),
+        { role: "assistant", text: `Error: ${err.message}` },
+      ];
+    }
   } finally {
     delete state.sendingByChat[chatId];
     delete state.streamingByChat[chatId];
     delete state.flowByChat[chatId];
+    delete state.abortByChat[chatId];
     render();
   }
 }
@@ -286,6 +311,7 @@ function render() {
         flowSteps: state.flowByChat[state.activeChatId] || [],
         status: state.status,
         onSend: handleSend,
+        onStop: () => handleStop(state.activeChatId),
         onEnterChat: handleEnterChat,
         onOpenTasks: handleOpenTasks,
         onGoHome: handleGoHome,

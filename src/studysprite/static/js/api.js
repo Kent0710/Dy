@@ -44,11 +44,12 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ message, history, chat_id: chatId }),
     }),
-  chatStream: async (message, history = [], chatId = null, onChunk) => {
+  chatStream: async (message, history = [], chatId = null, onChunk, signal = undefined) => {
     const resp = await fetch("/api/chat/stream", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message, history, chat_id: chatId }),
+      signal,
     });
     if (!resp.ok || !resp.body) {
       const errData = await resp.json().catch(() => ({}));

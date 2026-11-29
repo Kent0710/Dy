@@ -44,6 +44,7 @@ export function AgentChat({
   flowSteps,
   status,
   onSend,
+  onStop,
   onEnterChat,
   onOpenTasks,
   onGoHome,
@@ -206,6 +207,7 @@ export function AgentChat({
     ChatComposer({
       sending,
       onSend,
+      onStop,
     })
   );
 
