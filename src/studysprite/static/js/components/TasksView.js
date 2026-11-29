@@ -37,6 +37,14 @@ function formatTitleBreaks(text) {
   return String(text || "").replace(/_/g, "_\u200B");
 }
 
+function getCleanDescription(assignment) {
+  const raw = assignment.description_text || assignment.description || "";
+  if (!raw.trim()) return "No additional Canvas description provided.";
+  if (!raw.includes("<")) return raw.trim();
+  const doc = new DOMParser().parseFromString(raw, "text/html");
+  return (doc.body.textContent || "").replace(/\s+\n/g, "\n").trim() || "No additional Canvas description provided.";
+}
+
 function appendPageHeader(shell, { titleText, subtitleText }) {
   const topbar = document.createElement("div");
   topbar.className = "ss-topbar";
@@ -344,6 +352,103 @@ export function TasksView({
     listWrap.appendChild(empty);
   }
 
+  function openTaskDialog(item) {
+    const effStatus = getEffectiveStatus(item);
+    const statusLabel = KANBAN_COLUMNS.find((c) => c.key === effStatus)?.label || "Pending";
+    const pts =
+      item.assignment.points_possible !== null && item.assignment.points_possible !== undefined
+        ? `${item.assignment.points_possible} pts`
+        : "Unweighted";
+
+    const backdrop = document.createElement("div");
+    backdrop.className = "ss-dialog-backdrop";
+    backdrop.setAttribute("role", "dialog");
+    backdrop.setAttribute("aria-modal", "true");
+
+    const card = document.createElement("div");
+    card.className = "ss-dialog-card";
+
+    const header = document.createElement("div");
+    header.className = "ss-dialog-header";
+
+    const titleEl = document.createElement("h2");
+    titleEl.className = "ss-dialog-title";
+    titleEl.textContent = formatTitleBreaks(item.assignment.name);
+    header.appendChild(titleEl);
+
+    const metaEl = document.createElement("div");
+    metaEl.className = "ss-dialog-meta";
+    metaEl.textContent = `${item.assignment.course_name || "Course"}  /  ${formatDue(item)}  /  ${pts}  /  ${statusLabel}`;
+    header.appendChild(metaEl);
+    card.appendChild(header);
+
+    const bodyEl = document.createElement("div");
+    bodyEl.className = "ss-dialog-body";
+    bodyEl.textContent = getCleanDescription(item.assignment);
+    card.appendChild(bodyEl);
+
+    const footer = document.createElement("div");
+    footer.className = "ss-dialog-footer";
+
+    if (item.assignment.html_url) {
+      const linkBtn = document.createElement("a");
+      linkBtn.className = "ss-btn ss-dialog-link";
+      linkBtn.href = item.assignment.html_url;
+      linkBtn.target = "_blank";
+      linkBtn.rel = "noopener noreferrer";
+      linkBtn.textContent = "Open in Canvas";
+      footer.appendChild(linkBtn);
+    }
+
+    const footerRight = document.createElement("div");
+    footerRight.className = "ss-dialog-footer-actions";
+
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "ss-btn";
+    closeBtn.textContent = "Close";
+
+    const workBtn = document.createElement("button");
+    workBtn.type = "button";
+    workBtn.className = effStatus === "pending" ? "ss-btn ss-btn-primary" : "ss-btn";
+    workBtn.textContent = getActionLabel(effStatus);
+
+    footerRight.appendChild(closeBtn);
+    footerRight.appendChild(workBtn);
+    footer.appendChild(footerRight);
+    card.appendChild(footer);
+    backdrop.appendChild(card);
+    document.body.appendChild(backdrop);
+
+    requestAnimationFrame(() => {
+      backdrop.classList.add("is-open");
+    });
+
+    let closing = false;
+    function closeDialog(afterClose) {
+      if (closing) return;
+      closing = true;
+      backdrop.classList.remove("is-open");
+      backdrop.classList.add("is-closing");
+      document.removeEventListener("keydown", onKeyDown);
+      setTimeout(() => {
+        backdrop.remove();
+        if (afterClose) afterClose();
+      }, 220);
+    }
+
+    function onKeyDown(e) {
+      if (e.key === "Escape") closeDialog();
+    }
+
+    document.addEventListener("keydown", onKeyDown);
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) closeDialog();
+    });
+    closeBtn.addEventListener("click", () => closeDialog());
+    workBtn.addEventListener("click", () => closeDialog(() => onWorkTask(item)));
+  }
+
   function renderListView() {
     const filtered = getFilteredSorted(false);
     if (!filtered.length) {
@@ -405,6 +510,11 @@ export function TasksView({
       rowActions.appendChild(rowStatusDropdown);
       rowActions.appendChild(workBtn);
       row.appendChild(rowActions);
+
+      row.addEventListener("click", (e) => {
+        if (e.target.closest(".ss-task-actions")) return;
+        openTaskDialog(item);
+      });
 
       list.appendChild(row);
     });
@@ -507,6 +617,11 @@ export function TasksView({
           workBtn.addEventListener("click", () => onWorkTask(item));
           footerEl.appendChild(workBtn);
           card.appendChild(footerEl);
+
+          card.addEventListener("click", (e) => {
+            if (e.target.closest(".ss-kanban-card-footer")) return;
+            openTaskDialog(item);
+          });
 
           dropZone.appendChild(card);
         }
