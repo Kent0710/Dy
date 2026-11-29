@@ -55,15 +55,10 @@ function appendPageHeader(shell, { titleText, subtitleText, onHome, onCourses, o
     actions.appendChild(coursesBtn);
   }
 
-  const newChatBtn = document.createElement("button");
-  newChatBtn.type = "button";
-  newChatBtn.className = "ss-btn";
-  newChatBtn.textContent = "New Chat";
-  newChatBtn.addEventListener("click", onNewChat);
-  actions.appendChild(newChatBtn);
-
   nav.appendChild(homeBtn);
-  nav.appendChild(actions);
+  if (actions.childElementCount > 0) {
+    nav.appendChild(actions);
+  }
   shell.appendChild(nav);
 
   const topbar = document.createElement("div");

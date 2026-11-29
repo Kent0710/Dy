@@ -69,26 +69,6 @@ export function AgentChat({
     homeBtn.addEventListener("click", onGoHome);
     topbar.appendChild(homeBtn);
 
-    const actions = document.createElement("div");
-    actions.className = "ss-topbar-actions";
-
-    const tasksBtn = document.createElement("button");
-    tasksBtn.type = "button";
-    tasksBtn.className = "ss-btn";
-    tasksBtn.textContent = "Tasks";
-    tasksBtn.addEventListener("click", onOpenTasks);
-    actions.appendChild(tasksBtn);
-
-    if (!isChatEmpty) {
-      const newChatBtn = document.createElement("button");
-      newChatBtn.type = "button";
-      newChatBtn.className = "ss-btn";
-      newChatBtn.textContent = "New Chat";
-      newChatBtn.addEventListener("click", onNewChat);
-      actions.appendChild(newChatBtn);
-    }
-
-    topbar.appendChild(actions);
     shell.appendChild(topbar);
   }
 
