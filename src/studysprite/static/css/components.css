@@ -65,9 +65,32 @@ body {
   font-family: inherit;
   cursor: pointer;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
   padding: 0 var(--space-2);
   transition: opacity var(--dur-fast) ease;
+}
+
+.ss-brand-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid var(--glass-border);
+}
+
+.ss-brand-icon-sm {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+
+.ss-brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .ss-brand:hover {
@@ -1304,6 +1327,9 @@ body {
     font-weight: 600;
     color: var(--ink-primary);
     cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     padding: 4px 0;
   }
 
