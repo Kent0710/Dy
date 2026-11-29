@@ -82,6 +82,7 @@ def test_web_app_full_api_flow(tmp_path: Path) -> None:
     assert client.get("/static/css/tokens.css").status_code == 200
     assert client.get("/static/js/components/StudySpriteMascot3D.js").status_code == 200
     assert client.get("/static/js/vendor/three.module.min.js").status_code == 200
+    assert client.get("/static/img/chat-bg.jpg").status_code == 200
     app_js_resp = client.get("/static/js/app.js")
     assert app_js_resp.status_code == 200
     assert "no-store" in app_js_resp.headers.get("cache-control", "")

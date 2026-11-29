@@ -189,14 +189,30 @@ body {
 
 /* Main Chat Surface */
 .ss-main-chat {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100vh;
   min-width: 0;
-  background: var(--bg-canvas);
+  background-color: var(--bg-canvas);
+  background-image: url("/static/img/chat-bg.jpg");
+  background-size: cover;
+  background-position: center;
+  image-rendering: pixelated;
+}
+
+.ss-main-chat::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--chat-scrim);
+  pointer-events: none;
+  z-index: 0;
 }
 
 .ss-chat-shell {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -251,7 +267,9 @@ body {
   appearance: none;
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-lg);
-  background: var(--bg-subtle);
+  background: var(--surface-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   padding: var(--space-4);
   text-align: left;
   font-family: inherit;
@@ -263,7 +281,7 @@ body {
 }
 
 .ss-prompt-item:hover:not(:disabled) {
-  background: var(--bg-hover);
+  background: var(--surface-glass-hover);
   border-color: var(--border-strong);
   transform: translateY(-1px);
 }
@@ -303,7 +321,9 @@ body {
   align-self: flex-end;
   width: fit-content;
   max-width: min(76%, 540px);
-  background: var(--bg-subtle);
+  background: var(--surface-glass-strong);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--border-hairline);
   margin-left: auto;
 }
@@ -326,7 +346,12 @@ body {
 .ss-assistant-content {
   flex: 1;
   min-width: 0;
-  padding-top: 8px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface-prose);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-hairline);
 }
 
 .ss-chat-role {
@@ -404,13 +429,15 @@ body {
   max-width: 768px;
   margin: 0 auto;
   padding: var(--space-3) var(--space-6) var(--space-6);
-  background: var(--bg-canvas);
+  background: transparent;
 }
 
 .ss-composer-box {
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
-  background: var(--bg-canvas);
+  background: var(--surface-glass-strong);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
   display: flex;
   flex-direction: row;

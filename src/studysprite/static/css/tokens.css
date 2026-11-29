@@ -10,6 +10,13 @@
   --bg-hover: #f2f2ef;
   --bg-active: #ecece8;
 
+  /* Chat Window Backdrop & Frosted Surfaces */
+  --chat-scrim: rgba(255, 255, 255, 0.56);
+  --surface-glass: rgba(255, 255, 255, 0.82);
+  --surface-glass-hover: rgba(255, 255, 255, 0.94);
+  --surface-glass-strong: rgba(255, 255, 255, 0.90);
+  --surface-prose: rgba(255, 255, 255, 0.84);
+
   /* Ink */
   --ink-primary: #191919;
   --ink-secondary: #6e6e73;
@@ -77,6 +84,12 @@
     --bg-hover: #2c2c2c;
     --bg-active: #323232;
 
+    --chat-scrim: rgba(16, 20, 26, 0.72);
+    --surface-glass: rgba(24, 28, 35, 0.82);
+    --surface-glass-hover: rgba(32, 37, 46, 0.92);
+    --surface-glass-strong: rgba(24, 28, 35, 0.90);
+    --surface-prose: rgba(22, 26, 32, 0.84);
+
     --ink-primary: #ebebea;
     --ink-secondary: #9b9ba0;
     --ink-tertiary: #6e6e73;
@@ -102,6 +115,12 @@
   --bg-elevated: #262626;
   --bg-hover: #2c2c2c;
   --bg-active: #323232;
+
+  --chat-scrim: rgba(16, 20, 26, 0.72);
+  --surface-glass: rgba(24, 28, 35, 0.82);
+  --surface-glass-hover: rgba(32, 37, 46, 0.92);
+  --surface-glass-strong: rgba(24, 28, 35, 0.90);
+  --surface-prose: rgba(22, 26, 32, 0.84);
 
   --ink-primary: #ebebea;
   --ink-secondary: #9b9ba0;
