@@ -449,6 +449,7 @@ export function TasksView({
 
     const board = document.createElement("div");
     board.className = "ss-kanban-board page-enter";
+    let firstMatchCol = null;
 
     for (const col of KANBAN_COLUMNS) {
       const colItems = items.filter((i) => getEffectiveStatus(i) === col.key);
@@ -456,6 +457,9 @@ export function TasksView({
       const colEl = document.createElement("div");
       colEl.className = "ss-kanban-col";
       colEl.dataset.status = col.key;
+      if (colItems.length > 0 && !firstMatchCol) {
+        firstMatchCol = colEl;
+      }
 
       const header = document.createElement("div");
       header.className = "ss-kanban-col-header";
@@ -541,6 +545,21 @@ export function TasksView({
     }
 
     listWrap.appendChild(board);
+
+    if (filterState.query.trim() && firstMatchCol) {
+      requestAnimationFrame(() => {
+        const boardRect = board.getBoundingClientRect();
+        const colRect = firstMatchCol.getBoundingClientRect();
+        const isVisible =
+          colRect.left >= boardRect.left - 4 && colRect.right <= boardRect.right + 4;
+        if (!isVisible) {
+          board.scrollTo({
+            left: firstMatchCol.offsetLeft - board.offsetLeft,
+            behavior: "smooth",
+          });
+        }
+      });
+    }
   }
 
   function renderContent() {
