@@ -841,7 +841,7 @@ body {
   overflow: hidden;
 }
 
-.ss-chat-shell:has(.ss-chat-topbar)::before {
+.ss-chat-shell:has(.ss-composer-dock)::before {
   content: "";
   position: absolute;
   top: 0;
@@ -858,7 +858,7 @@ body {
   );
 }
 
-.ss-chat-shell:has(.ss-chat-topbar)::after {
+.ss-chat-shell:has(.ss-composer-dock)::after {
   content: "";
   position: absolute;
   bottom: 0;
@@ -1280,8 +1280,7 @@ body {
   }
 
   .ss-chat-topbar,
-  .ss-tasks-nav,
-  .ss-chat-shell:has(.ss-chat-topbar)::before {
+  .ss-tasks-nav {
     display: none;
   }
 
