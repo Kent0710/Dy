@@ -1,47 +1,44 @@
-/* StudySprite Design System Tokens — Notion x Apple Minimalism (Light & Dark) */
+/* StudySprite Design System Tokens — Notion x Apple Dark Minimalism */
 
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
 
   /* Surfaces */
-  --bg-canvas: #ffffff;
-  --bg-subtle: #fbfbfa;
-  --bg-elevated: #f7f7f5;
-  --bg-hover: #f2f2ef;
-  --bg-active: #ecece8;
+  --bg-canvas: #191919;
+  --bg-subtle: #202020;
+  --bg-elevated: #262626;
+  --bg-hover: #2c2c2c;
+  --bg-active: #323232;
 
   /* Ink */
-  --ink-primary: #191919;
-  --ink-secondary: #6e6e73;
-  --ink-tertiary: #98989d;
-  --ink-inverse: #ffffff;
+  --ink-primary: #ebebea;
+  --ink-secondary: #9b9ba0;
+  --ink-tertiary: #6e6e73;
+  --ink-inverse: #191919;
 
   /* Primary Action */
-  --btn-primary-bg: #191919;
-  --btn-primary-hover: #2f2f2f;
-  --btn-primary-ink: #ffffff;
+  --btn-primary-bg: #ebebea;
+  --btn-primary-hover: #d4d4d2;
+  --btn-primary-ink: #191919;
 
   /* Borders & Shadows */
-  --border-hairline: rgba(0, 0, 0, 0.08);
-  --border-strong: rgba(0, 0, 0, 0.16);
-  --shadow-focus: 0 2px 12px rgba(0, 0, 0, 0.05);
-  --dot-grid-color: rgba(0, 0, 0, 0.085);
-  --glow-core: rgba(96, 185, 255, 0.72);
-  --glow-a: rgba(37, 99, 235, 0.56);
-  --glow-b: rgba(56, 189, 248, 0.48);
+  --border-hairline: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --shadow-focus: 0 2px 14px rgba(0, 0, 0, 0.35);
+  --dot-grid-color: rgba(255, 255, 255, 0.075);
 
   /* Liquid Glass */
-  --glass-bg: rgba(255, 255, 255, 0.56);
-  --glass-bg-hover: rgba(255, 255, 255, 0.74);
-  --glass-sidebar: rgba(250, 250, 248, 0.68);
-  --glass-border: rgba(255, 255, 255, 0.72);
-  --glass-edge: rgba(0, 0, 0, 0.07);
-  --glass-shadow: 0 8px 28px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --glass-bg: rgba(36, 36, 38, 0.46);
+  --glass-bg-hover: rgba(48, 48, 52, 0.62);
+  --glass-sidebar: rgba(28, 28, 30, 0.66);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-edge: rgba(255, 255, 255, 0.1);
+  --glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.16);
 
   /* Semantic Text Tones */
-  --tone-critical: #9e2a2b;
-  --tone-high: #8a4b08;
-  --tone-ok: #1f5c3a;
+  --tone-critical: #e06c75;
+  --tone-high: #d19a66;
+  --tone-ok: #7ec699;
 
   /* Typography */
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
@@ -79,78 +76,4 @@
   /* Layout */
   --sidebar-width: 232px;
   --content-max: 820px;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg-canvas: #191919;
-    --bg-subtle: #202020;
-    --bg-elevated: #262626;
-    --bg-hover: #2c2c2c;
-    --bg-active: #323232;
-
-    --ink-primary: #ebebea;
-    --ink-secondary: #9b9ba0;
-    --ink-tertiary: #6e6e73;
-    --ink-inverse: #191919;
-
-    --btn-primary-bg: #ebebea;
-    --btn-primary-hover: #d4d4d2;
-    --btn-primary-ink: #191919;
-
-    --border-hairline: rgba(255, 255, 255, 0.09);
-    --border-strong: rgba(255, 255, 255, 0.18);
-    --shadow-focus: 0 2px 14px rgba(0, 0, 0, 0.35);
-    --dot-grid-color: rgba(255, 255, 255, 0.075);
-    --glow-core: rgba(140, 232, 255, 0.82);
-    --glow-a: rgba(59, 130, 246, 0.62);
-    --glow-b: rgba(34, 211, 238, 0.48);
-
-    --glass-bg: rgba(36, 36, 38, 0.46);
-    --glass-bg-hover: rgba(48, 48, 52, 0.62);
-    --glass-sidebar: rgba(28, 28, 30, 0.66);
-    --glass-border: rgba(255, 255, 255, 0.14);
-    --glass-edge: rgba(255, 255, 255, 0.1);
-    --glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-
-    --tone-critical: #e06c75;
-    --tone-high: #d19a66;
-    --tone-ok: #7ec699;
-  }
-}
-
-:root[data-theme="dark"] {
-  --bg-canvas: #191919;
-  --bg-subtle: #202020;
-  --bg-elevated: #262626;
-  --bg-hover: #2c2c2c;
-  --bg-active: #323232;
-
-  --ink-primary: #ebebea;
-  --ink-secondary: #9b9ba0;
-  --ink-tertiary: #6e6e73;
-  --ink-inverse: #191919;
-
-  --btn-primary-bg: #ebebea;
-  --btn-primary-hover: #d4d4d2;
-  --btn-primary-ink: #191919;
-
-  --border-hairline: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.18);
-  --shadow-focus: 0 2px 14px rgba(0, 0, 0, 0.35);
-  --dot-grid-color: rgba(255, 255, 255, 0.075);
-  --glow-core: rgba(140, 232, 255, 0.82);
-  --glow-a: rgba(59, 130, 246, 0.62);
-  --glow-b: rgba(34, 211, 238, 0.48);
-
-  --glass-bg: rgba(36, 36, 38, 0.46);
-  --glass-bg-hover: rgba(48, 48, 52, 0.62);
-  --glass-sidebar: rgba(28, 28, 30, 0.66);
-  --glass-border: rgba(255, 255, 255, 0.14);
-  --glass-edge: rgba(255, 255, 255, 0.1);
-  --glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-
-  --tone-critical: #e06c75;
-  --tone-high: #d19a66;
-  --tone-ok: #7ec699;
 }

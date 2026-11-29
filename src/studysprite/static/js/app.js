@@ -10,43 +10,17 @@ const [{ api }, { AgentChat }, { renderFlowSteps }, { NavSidebar }, { renderMark
     import(`./markdown.js${V}`),
   ]);
 
-const THEME_KEY = "studysprite.theme.v1";
-
-function resolveInitialTheme() {
-  try {
-    const saved = localStorage.getItem(THEME_KEY);
-    if (saved === "dark" || saved === "light") return saved;
-  } catch {
-    // Ignore storage errors
-  }
-  return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
-    ? "dark"
-    : "light";
-}
-
-function applyTheme(theme) {
-  document.documentElement.dataset.theme = theme;
-  try {
-    localStorage.setItem(THEME_KEY, theme);
-  } catch {
-    // Ignore storage errors
-  }
-}
-
 const state = {
   status: null,
   chats: [],
   activeChatId: null,
   messagesByChat: {},
-  theme: resolveInitialTheme(),
   syncing: false,
   syncNote: "",
   sending: false,
   streamingText: "",
   flowSteps: [],
 };
-
-applyTheme(state.theme);
 
 const root = document.getElementById("app");
 
@@ -72,12 +46,6 @@ async function handleSelectChat(chatId) {
       state.syncNote = err.message;
     }
   }
-  render();
-}
-
-function handleToggleTheme() {
-  state.theme = state.theme === "dark" ? "light" : "dark";
-  applyTheme(state.theme);
   render();
 }
 
@@ -195,12 +163,10 @@ function render() {
     NavSidebar({
       chats: state.chats,
       activeChatId: state.activeChatId,
-      theme: state.theme,
       syncing: state.syncing,
       syncNote: state.syncNote,
       onNewChat: handleNewChat,
       onSelectChat: handleSelectChat,
-      onToggleTheme: handleToggleTheme,
       onSync: handleSync,
     })
   );

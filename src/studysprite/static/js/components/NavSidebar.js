@@ -1,4 +1,4 @@
-/* Sidebar component: Title, Description, New Chat, Chats, Sync ONLY (Dark Mode Liquid Glass) */
+/* Sidebar component: Title, Description, New Chat, Chats, Sync ONLY */
 
 export function NavSidebar({
   chats,
