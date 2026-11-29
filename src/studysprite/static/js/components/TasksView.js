@@ -162,6 +162,7 @@ export function TasksView({
   function syncViewButtons() {
     listModeBtn.setAttribute("aria-pressed", String(filterState.view === "list"));
     kanbanModeBtn.setAttribute("aria-pressed", String(filterState.view === "kanban"));
+    sortDropdown.style.display = filterState.view === "kanban" ? "none" : "inline-block";
     statusDropdown.style.display = filterState.view === "kanban" ? "none" : "inline-block";
     shell.classList.toggle("ss-tasks-shell-wide", filterState.view === "kanban");
   }
