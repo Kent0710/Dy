@@ -33,8 +33,9 @@ sprite exec -s "${SPRITE_NAME}" -- tar -xzf /tmp/studysprite-src.tar.gz -C /app
 sprite exec -s "${SPRITE_NAME}" -- sh -c 'cd /app && (command -v uv >/dev/null 2>&1 && uv pip install --system . || pip install .)'
 rm -f /tmp/studysprite-src.tar.gz
 
-echo "==> Writing non-secret gateway config to /etc/profile.d/studysprite.sh..."
+echo "==> Writing non-secret gateway config to /app/sprite-env.sh..."
 sprite exec -s "${SPRITE_NAME}" -- sh -c "cat <<'EOF' > /app/sprite-env.sh
+export PATH='/.sprite/languages/python/pyenv/shims:/.sprite/languages/python/pyenv/versions/3.13.17/bin:'\"\$PATH\"
 export STUDYSPRITE_CANVAS_BASE_URL='${CANVAS_GATEWAY_URL}'
 export STUDYSPRITE_GEMINI_BASE_URL='${GEMINI_GATEWAY_URL}'
 export STUDYSPRITE_GEMINI_MODEL='${GEMINI_MODEL}'
@@ -42,14 +43,14 @@ export STUDYSPRITE_WORKSPACE_DIR='/workspace'
 EOF"
 
 echo "==> Running strict zero-secret doctor check inside Sprite..."
-sprite exec -s "${SPRITE_NAME}" -- sh -c '. /app/sprite-env.sh && studysprite doctor --strict-sprite'
+sprite exec -s "${SPRITE_NAME}" -- sh -c '. /app/sprite-env.sh && python3 -m studysprite.cli doctor --strict-sprite'
 
 echo "==> Registering wake-on-request Sprite Service on port 8080..."
 sprite exec -s "${SPRITE_NAME}" -- sh -c "cat <<'EOF' > /app/run-web.sh
 #!/usr/bin/env sh
 set -e
 . /app/sprite-env.sh
-exec studysprite web --host 0.0.0.0 --port 8080
+exec python3 -m studysprite.cli web --host 0.0.0.0 --port 8080 --no-reload
 EOF
 chmod +x /app/run-web.sh"
 sprite exec -s "${SPRITE_NAME}" -- sh -c "command -v sprite-env >/dev/null 2>&1 && sprite-env services create studysprite-web --cmd /app/run-web.sh --http-port 8080 || echo 'Note: register /app/run-web.sh via sprite-env services create if needed.'"
