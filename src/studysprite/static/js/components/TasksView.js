@@ -118,10 +118,17 @@ export function TasksView({
     controls.className = "ss-tasks-controls section-enter";
     controls.style.setProperty("--stagger", "1");
 
+    const searchLabel = document.createElement("label");
+    searchLabel.className = "ss-control-label";
+    searchLabel.htmlFor = "ss-course-search-input";
+    searchLabel.textContent = "Search courses";
+
     const searchInput = document.createElement("input");
+    searchInput.id = "ss-course-search-input";
     searchInput.type = "search";
     searchInput.className = "ss-control-input ss-control-search";
     searchInput.placeholder = "Search courses...";
+    controls.appendChild(searchLabel);
     controls.appendChild(searchInput);
     shell.appendChild(controls);
 
@@ -217,7 +224,13 @@ export function TasksView({
   controls.className = "ss-tasks-controls section-enter";
   controls.style.setProperty("--stagger", "1");
 
+  const searchLabel = document.createElement("label");
+  searchLabel.className = "ss-control-label";
+  searchLabel.htmlFor = "ss-task-search-input";
+  searchLabel.textContent = "Search tasks";
+
   const searchInput = document.createElement("input");
+  searchInput.id = "ss-task-search-input";
   searchInput.type = "search";
   searchInput.className = "ss-control-input ss-control-search";
   searchInput.placeholder =
@@ -300,6 +313,7 @@ export function TasksView({
   filterRow.appendChild(statusDropdown);
   filterRow.appendChild(viewToggle);
 
+  controls.appendChild(searchLabel);
   controls.appendChild(searchInput);
   controls.appendChild(filterRow);
   shell.appendChild(controls);

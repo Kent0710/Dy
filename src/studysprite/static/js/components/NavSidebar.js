@@ -9,6 +9,9 @@ export const TASK_ICON_SVG =
 const HOME_ICON_SVG =
   '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7.2 8 2.5l5.5 4.7v6a1 1 0 0 1-1 1h-3v-4h-3v4h-3a1 1 0 0 1-1-1z"/></svg>';
 
+const SIDEBAR_ICON_SVG =
+  '<svg class="ss-sidebar-toggle-icon" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="2"/><line class="ss-sidebar-icon-bar" x1="6" y1="2.5" x2="6" y2="13.5"/><path class="ss-sidebar-icon-arrow" d="M8.8 6.3 10.6 8l-1.8 1.7"/></svg>';
+
 export function NavSidebar({
   route,
   chats,
@@ -21,11 +24,84 @@ export function NavSidebar({
   onOpenTasks,
   onNewChat,
 }) {
+  const frag = document.createDocumentFragment();
+
   const aside = document.createElement("aside");
   aside.className = "ss-sidebar";
 
+  const scrim = document.createElement("div");
+  scrim.className = "ss-sidebar-scrim";
+
+  const mobileHeader = document.createElement("header");
+  mobileHeader.className = "ss-mobile-header";
+
+  const toggleBtn = document.createElement("button");
+  toggleBtn.type = "button";
+  toggleBtn.className = "ss-btn ss-btn-icon ss-sidebar-toggle";
+  toggleBtn.setAttribute("aria-label", "Toggle chats sidebar");
+  toggleBtn.setAttribute("aria-expanded", "false");
+  toggleBtn.innerHTML = SIDEBAR_ICON_SVG;
+
+  let isOpen = false;
+  function setOpen(next) {
+    isOpen = Boolean(next);
+    aside.classList.toggle("is-open", isOpen);
+    scrim.classList.toggle("is-open", isOpen);
+    toggleBtn.classList.toggle("is-open", isOpen);
+    toggleBtn.setAttribute("aria-expanded", String(isOpen));
+  }
+
+  toggleBtn.addEventListener("click", () => setOpen(!isOpen));
+  scrim.addEventListener("click", () => setOpen(false));
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key === "Escape" && isOpen) setOpen(false);
+    },
+    { passive: true }
+  );
+
+  mobileHeader.appendChild(toggleBtn);
+
+  const mobileActions = document.createElement("div");
+  mobileActions.className = "ss-mobile-header-actions";
+
+  const contextBtn = document.createElement("button");
+  contextBtn.type = "button";
+  contextBtn.className = "ss-btn";
+  if (route === "tasks") {
+    contextBtn.textContent = "New Chat";
+    contextBtn.addEventListener("click", onNewChat);
+  } else {
+    contextBtn.textContent = "Tasks";
+    contextBtn.addEventListener("click", onOpenTasks);
+  }
+  mobileActions.appendChild(contextBtn);
+
+  const mobileSyncBtn = document.createElement("button");
+  mobileSyncBtn.type = "button";
+  mobileSyncBtn.className = "ss-btn";
+  mobileSyncBtn.disabled = Boolean(syncing);
+  mobileSyncBtn.textContent = syncing ? "Syncing..." : "Sync";
+  mobileSyncBtn.addEventListener("click", onSync);
+  mobileActions.appendChild(mobileSyncBtn);
+
+  const homeBtn = document.createElement("button");
+  homeBtn.type = "button";
+  homeBtn.className = "ss-btn ss-btn-icon";
+  homeBtn.setAttribute("aria-label", "Home");
+  homeBtn.title = "Home";
+  homeBtn.innerHTML = HOME_ICON_SVG;
+  homeBtn.addEventListener("click", onGoHome);
+  mobileActions.appendChild(homeBtn);
+
+  mobileHeader.appendChild(mobileActions);
+
   const top = document.createElement("div");
   top.className = "ss-sidebar-top";
+
+  const brandRow = document.createElement("div");
+  brandRow.className = "ss-brand-row";
 
   const brand = document.createElement("button");
   brand.type = "button";
@@ -35,8 +111,21 @@ export function NavSidebar({
     <span class="ss-brand-title">StudySprite</span>
     <span class="ss-brand-sub">Canvas Personal Agent</span>
   `;
-  brand.addEventListener("click", onGoHome);
-  top.appendChild(brand);
+  brand.addEventListener("click", () => {
+    setOpen(false);
+    onGoHome();
+  });
+  brandRow.appendChild(brand);
+
+  const drawerCloseBtn = document.createElement("button");
+  drawerCloseBtn.type = "button";
+  drawerCloseBtn.className = "ss-btn ss-btn-icon ss-sidebar-toggle ss-drawer-close is-open";
+  drawerCloseBtn.setAttribute("aria-label", "Close chats sidebar");
+  drawerCloseBtn.innerHTML = SIDEBAR_ICON_SVG;
+  drawerCloseBtn.addEventListener("click", () => setOpen(false));
+  brandRow.appendChild(drawerCloseBtn);
+
+  top.appendChild(brandRow);
 
   const chatsSection = document.createElement("div");
   chatsSection.className = "ss-sidebar-group ss-sidebar-group-grow";
@@ -69,7 +158,10 @@ export function NavSidebar({
       if (route === "chat" && chat.id === activeChatId) {
         btn.setAttribute("aria-current", "page");
       }
-      btn.addEventListener("click", () => onSelectChat(chat.id));
+      btn.addEventListener("click", () => {
+        setOpen(false);
+        onSelectChat(chat.id);
+      });
       list.appendChild(btn);
     }
   }
@@ -81,18 +173,6 @@ export function NavSidebar({
   const footer = document.createElement("div");
   footer.className = "ss-sidebar-footer";
 
-  const contextBtn = document.createElement("button");
-  contextBtn.type = "button";
-  contextBtn.className = "ss-btn ss-mobile-only-btn";
-  if (route === "tasks") {
-    contextBtn.textContent = "New Chat";
-    contextBtn.addEventListener("click", onNewChat);
-  } else {
-    contextBtn.textContent = "Tasks";
-    contextBtn.addEventListener("click", onOpenTasks);
-  }
-  footer.appendChild(contextBtn);
-
   const syncBtn = document.createElement("button");
   syncBtn.type = "button";
   syncBtn.className = "ss-btn";
@@ -100,15 +180,6 @@ export function NavSidebar({
   syncBtn.textContent = syncing ? "Syncing..." : "Sync";
   syncBtn.addEventListener("click", onSync);
   footer.appendChild(syncBtn);
-
-  const homeBtn = document.createElement("button");
-  homeBtn.type = "button";
-  homeBtn.className = "ss-btn ss-btn-icon ss-mobile-only-btn";
-  homeBtn.setAttribute("aria-label", "Home");
-  homeBtn.title = "Home";
-  homeBtn.innerHTML = HOME_ICON_SVG;
-  homeBtn.addEventListener("click", onGoHome);
-  footer.appendChild(homeBtn);
 
   if (syncNote) {
     const caption = document.createElement("div");
@@ -118,5 +189,9 @@ export function NavSidebar({
   }
 
   aside.appendChild(footer);
-  return aside;
+
+  frag.appendChild(mobileHeader);
+  frag.appendChild(scrim);
+  frag.appendChild(aside);
+  return frag;
 }
